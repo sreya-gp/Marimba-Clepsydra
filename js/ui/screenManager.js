@@ -189,16 +189,22 @@ export class ScreenManager {
     }
     if (this.hud.gate) {
       const bothReady = Boolean(vLeft?.inZone && vRight?.inZone);
+      const canOpen = bothReady && engine.gateWindowOpen;
       this.hud.gate.textContent = engine.gateOpen
         ? 'OPEN'
         : engine.gateCooldownTimer > 0
           ? 'JAMMED'
-          : bothReady
-            ? 'READY'
-            : 'SEALED';
-      this.hud.gate.classList.toggle('hud-stat__value--success', bothReady && !engine.gateOpen);
+          : !engine.gateWindowOpen
+            ? 'LOCKED'
+            : bothReady
+              ? 'READY'
+              : 'SEALED';
+      this.hud.gate.classList.toggle('hud-stat__value--success', canOpen && !engine.gateOpen);
       this.hud.gate.classList.toggle('hud-stat__value--water', engine.gateOpen);
-      this.hud.gate.classList.toggle('hud-stat__value--danger', engine.gateCooldownTimer > 0);
+      this.hud.gate.classList.toggle(
+        'hud-stat__value--danger',
+        engine.gateCooldownTimer > 0 || !engine.gateWindowOpen
+      );
     }
 
     if (this.hud.tutorialBanner) {

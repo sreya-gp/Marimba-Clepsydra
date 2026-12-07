@@ -97,6 +97,7 @@ export const LEVELS = Object.freeze([
     tolerance: 0.08,
     accentColor: '#5ce1ff',
     showTutorial: true,
+    gateEscapement: null,
   },
   {
     id: 2,
@@ -109,10 +110,10 @@ export const LEVELS = Object.freeze([
     targetDescription:
       'Balance two independent clepsydrae with asymmetric flow rates against the countdown sandglass.',
     targetScore: 2200,
-    timeLimit: 68,
+    timeLimit: 72,
     hasCountdown: true,
     penaltySeconds: 6,
-    gateCooldown: 1.25,
+    gateCooldown: 1.2,
     baseDripMultiplier: 1.15,
     targetLevels: [0.46, 0.82],
     cycles: [
@@ -137,6 +138,10 @@ export const LEVELS = Object.freeze([
     tolerance: 0.06,
     accentColor: '#dfb354',
     showTutorial: false,
+    gateEscapement: {
+      cycleDuration: 4.2,
+      openDuration: 2.9,
+    },
   },
   {
     id: 3,

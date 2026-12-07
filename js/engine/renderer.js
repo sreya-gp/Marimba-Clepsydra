@@ -186,6 +186,13 @@ export class AmphitheaterRenderer {
       const net = vessel.netFlowRate;
       const netText = `${net >= 0 ? '+' : ''}${(net * 100).toFixed(1)}%/s`;
       ctx.fillText(netText, sx, 146);
+
+      // Show independent system flow badge when systems differ (Level 2+)
+      if (Math.abs(vessel.inflowMultiplier - 1) > 0.05) {
+        ctx.fillStyle = vessel.inflowMultiplier > 1 ? '#f7d881' : '#5ce1ff';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(`SYS ×${vessel.inflowMultiplier.toFixed(2)}`, sx, 72);
+      }
     });
 
     // Central Matching Brass Gate Console
@@ -205,18 +212,46 @@ export class AmphitheaterRenderer {
     ctx.stroke();
 
     // Central Gate Housing
+    const canActivateNow = bothAligned && engine.gateWindowOpen && engine.gateCooldownTimer <= 0;
     ctx.fillStyle = '#24140b';
     ctx.strokeStyle =
-      engine.gateCooldownTimer > 0
+      engine.gateCooldownTimer > 0 || !engine.gateWindowOpen
         ? '#f87171'
         : bothAligned
           ? '#4ade80'
           : '#dfb354';
-    ctx.lineWidth = bothAligned ? 3.5 : 2.5;
+    ctx.lineWidth = canActivateNow ? 3.5 : 2.5;
     ctx.beginPath();
     ctx.roundRect(gx - 68, gy - 46, 136, 92, 14);
     ctx.fill();
     ctx.stroke();
+
+    // Escapement Timing Arc for Level 2+
+    if (engine.level.gateEscapement) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(gx, gy + 58, 16, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = engine.gateWindowOpen ? '#4ade80' : '#f87171';
+      ctx.beginPath();
+      ctx.arc(
+        gx,
+        gy + 58,
+        16,
+        -Math.PI / 2,
+        -Math.PI / 2 + Math.PI * 2 * Math.max(0, engine.gateWindowProgress)
+      );
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = engine.gateWindowOpen ? '#86efac' : '#fca5a5';
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillText(engine.gateWindowOpen ? 'WINDOW OPEN' : 'SLUICE LOCKED', gx, gy + 88);
+      ctx.restore();
+    }
 
     // Gate shutters parting animation
     const aperture = engine.gateAnim * 24;
@@ -225,10 +260,16 @@ export class AmphitheaterRenderer {
     ctx.fillRect(gx + 2 + aperture * 0.5, gy - 12, 30, 14);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = bothAligned ? '#4ade80' : '#f7d881';
+    ctx.fillStyle = canActivateNow ? '#4ade80' : !engine.gateWindowOpen ? '#fca5a5' : '#f7d881';
     ctx.font = '700 12px "Cinzel", serif';
     ctx.fillText(
-      engine.gateOpen ? 'GATE OPEN' : bothAligned ? 'MATCH READY!' : 'BRASS GATE',
+      engine.gateOpen
+        ? 'GATE OPEN'
+        : !engine.gateWindowOpen
+          ? 'WAIT CYCLE'
+          : bothAligned
+            ? 'MATCH READY!'
+            : 'BRASS GATE',
       gx,
       gy - 22
     );

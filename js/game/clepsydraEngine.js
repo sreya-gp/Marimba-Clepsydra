@@ -49,6 +49,8 @@ export class ClepsydraEngine {
     this.gateAnim = 0;
     this.gateOpenDisplayTimer = 0;
     this.gateCooldownTimer = 0;
+    this.gateWindowOpen = true;
+    this.gateWindowProgress = 1;
     this.gatePulseWaves = [];
     this.gateFeedback = null; // { type: 'success' | 'error', text: string, timer: number }
     this.completionDelayTimer = 0;
@@ -108,13 +110,13 @@ export class ClepsydraEngine {
     if (this.status !== 'playing' || this.gateCooldownTimer > 0) return;
 
     const [vLeft, vRight] = this.vessels;
-    const leftOk = vLeft && vLeft.inZone;
-    const rightOk = vRight && vRight.inZone;
+    const leftOk = Boolean(vLeft && vLeft.inZone);
+    const rightOk = Boolean(vRight && vRight.inZone);
 
-    if (leftOk && rightOk) {
+    if (leftOk && rightOk && this.gateWindowOpen) {
       this._handleGateSuccess(vLeft, vRight);
     } else {
-      this._handleGateMismatch(leftOk, rightOk);
+      this._handleGateMismatch(leftOk, rightOk, !this.gateWindowOpen);
     }
   }
 
@@ -157,7 +159,7 @@ export class ClepsydraEngine {
     }
   }
 
-  _handleGateMismatch(leftOk, rightOk) {
+  _handleGateMismatch(leftOk, rightOk, lockedByEscapement = false) {
     this.mistakes += 1;
     this.gateOpen = false;
     this.gateCooldownTimer = this.level.gateCooldown || 1.0;
@@ -179,7 +181,10 @@ export class ClepsydraEngine {
     this.gatePulseWaves.push({ radius: 14, alpha: 0.9, color: '#f87171' });
     this.gateFeedback = {
       type: 'error',
-      text: `Gate Jammed! ${badNames.join(' & ')} vessel out of band (${penaltyLabel})`,
+      text:
+        lockedByEscapement && leftOk && rightOk
+          ? `Escapement Locked! Wait for green gate window (${penaltyLabel})`
+          : `Gate Jammed! ${badNames.join(' & ')} vessel out of band (${penaltyLabel})`,
       timer: 1.8,
     };
 
@@ -243,6 +248,19 @@ export class ClepsydraEngine {
       this.timeRemaining = Math.max(0, this.timeRemaining - dt);
     }
     this.gateCooldownTimer = Math.max(0, this.gateCooldownTimer - dt);
+
+    // Optional timed gate escapement cycle (Level 2+)
+    const escapement = this.level.gateEscapement;
+    if (escapement) {
+      const phase = this.timeElapsed % escapement.cycleDuration;
+      this.gateWindowOpen = phase <= escapement.openDuration;
+      this.gateWindowProgress = this.gateWindowOpen
+        ? 1 - phase / escapement.openDuration
+        : 1 - (phase - escapement.openDuration) / (escapement.cycleDuration - escapement.openDuration);
+    } else {
+      this.gateWindowOpen = true;
+      this.gateWindowProgress = 1;
+    }
     if (this.gateOpenDisplayTimer > 0) {
       this.gateOpenDisplayTimer = Math.max(0, this.gateOpenDisplayTimer - dt);
       if (this.gateOpenDisplayTimer === 0) {

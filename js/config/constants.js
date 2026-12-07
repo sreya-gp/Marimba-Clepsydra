@@ -3,7 +3,7 @@
  */
 
 export const GAME_TITLE = 'MARIMBA CLEPSYDRA';
-export const GAME_VERSION = '0.3.0-phase3';
+export const GAME_VERSION = '0.4.0-phase4';
 
 export const TIDE_STATES = Object.freeze({
   EBB: 'EBB',
@@ -200,27 +200,77 @@ export const LEVELS = Object.freeze([
   {
     id: 4,
     roman: 'IV',
-    name: 'Chronos Pendulum Rotunda',
+    name: 'Discordant Dampeners',
     amphitheater: 'Celestial Gear Hall',
     difficulty: 4,
     difficultyLabel: 'Maestro',
-    vessels: 3,
-    targetDescription: 'Tame rotating escapement surges across tiered clepsydrae.',
-    targetScore: 3200,
-    timeLimit: 95,
+    vessels: 2,
+    targetDescription:
+      'Time mallet strikes around moving off-beat acoustic dampeners amid rapid ebb and flood currents.',
+    targetScore: 3400,
+    timeLimit: 90,
     hasCountdown: true,
     penaltySeconds: 7,
-    gateCooldown: 1.3,
+    gateCooldown: 1.35,
     baseDripMultiplier: 1.45,
-    targetLevels: [0.42, 0.68, 0.85],
-    cycles: [{ targets: [0.42, 0.68], initial: [0.15, 0.15], label: 'Cycle I' }],
-    systems: [
-      { id: 'left', name: 'Left Siphon', inflowMultiplier: 1.3, outflowRate: 0.055 },
-      { id: 'right', name: 'Right Siphon', inflowMultiplier: 1.0, outflowRate: 0.042 },
+    targetLevels: [0.34, 0.86],
+    cycles: [
+      { targets: [0.38, 0.82], initial: [0.22, 0.28], label: 'Cycle I · Off-Beat Prelude' },
+      { targets: [0.84, 0.34], initial: [0.28, 0.68], label: 'Cycle II · Syncopated Tide' },
+      { targets: [0.32, 0.86], initial: [0.62, 0.24], label: 'Cycle III · Maestro Equilibrium' },
     ],
-    tolerance: 0.055,
+    systems: [
+      {
+        id: 'left',
+        name: 'Celestial High Siphon',
+        inflowMultiplier: 1.42,
+        outflowRate: 0.062,
+      },
+      {
+        id: 'right',
+        name: 'Harmonic Deep Siphon',
+        inflowMultiplier: 1.15,
+        outflowRate: 0.048,
+      },
+    ],
+    tolerance: 0.048,
     accentColor: '#38bdf8',
     showTutorial: false,
+    gateEscapement: {
+      cycleDuration: 3.4,
+      openDuration: 2.0,
+    },
+    tideReversal: {
+      interval: 7.5,
+      initialState: 'EBB',
+      floodSurgeRate: 0.082,
+    },
+    acousticDampeners: [
+      {
+        id: 'dampener-left',
+        malletIndex: 0,
+        minX: 110,
+        maxX: 580,
+        radius: 64,
+        speed: 0.95,
+        cycleDuration: 4.4,
+        activeDuration: 1.5,
+        warningDuration: 0.9,
+        phaseOffset: 0.0,
+      },
+      {
+        id: 'dampener-right',
+        malletIndex: 1,
+        minX: 700,
+        maxX: 1170,
+        radius: 64,
+        speed: 1.15,
+        cycleDuration: 4.4,
+        activeDuration: 1.5,
+        warningDuration: 0.9,
+        phaseOffset: 2.2,
+      },
+    ],
   },
   {
     id: 5,

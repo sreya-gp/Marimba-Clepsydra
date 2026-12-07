@@ -251,6 +251,134 @@
       </footer>
     </section>
 
+    <!-- SCREEN: PAUSE OVERLAY -->
+    <section id="screen-pause" class="screen screen--overlay" aria-label="Game Paused">
+      <div class="arcade-panel overlay-panel">
+        <div class="eyebrow">Clockwork Halted</div>
+        <h2 class="section-title">Amphitheater Paused</h2>
+        <p id="pause-chamber-name" class="overlay-subtitle">Chamber I · Temple of Sunken Resonances</p>
+
+        <div class="overlay-actions">
+          <button id="btn-pause-resume" class="btn btn--primary btn--lg" type="button">
+            Resume (Esc)
+          </button>
+          <button id="btn-pause-restart" class="btn btn--secondary" type="button">
+            Restart Chamber (R)
+          </button>
+          <button id="btn-pause-settings" class="btn btn--secondary" type="button">
+            Settings
+          </button>
+          <div class="overlay-actions-row">
+            <button id="btn-pause-levels" class="btn btn--ghost" type="button">
+              Select Chamber
+            </button>
+            <button id="btn-pause-menu" class="btn btn--ghost" type="button">
+              Main Menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN: LEVEL COMPLETE OVERLAY -->
+    <section id="screen-level-complete" class="screen screen--overlay" aria-label="Level Complete">
+      <div class="arcade-panel overlay-panel">
+        <div class="eyebrow">Harmonic Equilibrium Achieved</div>
+        <h2 class="section-title">Chamber Calibrated</h2>
+        <p id="complete-chamber-name" class="overlay-subtitle">Chamber I</p>
+
+        <div id="complete-stars" class="overlay-stars" aria-label="Earned stars"></div>
+
+        <div class="overlay-stats">
+          <div class="overlay-stat">
+            <span class="overlay-stat__label">Chamber Score</span>
+            <strong id="complete-score" class="overlay-stat__value">0</strong>
+          </div>
+          <div class="overlay-stat">
+            <span class="overlay-stat__label">Time Remaining</span>
+            <strong id="complete-time" class="overlay-stat__value">0s</strong>
+          </div>
+        </div>
+
+        <div class="overlay-actions">
+          <button id="btn-complete-next" class="btn btn--primary btn--lg" type="button">
+            Next Chamber →
+          </button>
+          <div class="overlay-actions-row">
+            <button id="btn-complete-replay" class="btn btn--secondary" type="button">
+              Replay
+            </button>
+            <button id="btn-complete-levels" class="btn btn--ghost" type="button">
+              Select Chamber
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN: GAME OVER OVERLAY -->
+    <section id="screen-game-over" class="screen screen--overlay" aria-label="Game Over">
+      <div class="arcade-panel overlay-panel">
+        <div class="eyebrow eyebrow--danger">Equilibrium Lost</div>
+        <h2 class="section-title">Clepsydra Disrupted</h2>
+        <p id="gameover-chamber-name" class="overlay-subtitle">Chamber I</p>
+        <p id="gameover-reason" class="overlay-reason">Water equilibrium was lost.</p>
+
+        <div class="overlay-stats">
+          <div class="overlay-stat">
+            <span class="overlay-stat__label">Score Attained</span>
+            <strong id="gameover-score" class="overlay-stat__value">0</strong>
+          </div>
+        </div>
+
+        <div class="overlay-actions">
+          <button id="btn-gameover-retry" class="btn btn--primary btn--lg" type="button">
+            Retry Chamber (R)
+          </button>
+          <div class="overlay-actions-row">
+            <button id="btn-gameover-levels" class="btn btn--secondary" type="button">
+              Select Chamber
+            </button>
+            <button id="btn-gameover-menu" class="btn btn--ghost" type="button">
+              Main Menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN: FINAL VICTORY -->
+    <section id="screen-final-victory" class="screen" aria-label="Final Victory">
+      <div class="arcade-panel overlay-panel victory-panel">
+        <div class="eyebrow">Grand Amphitheater Mastered</div>
+        <h2 class="section-title victory-title">Virtuoso of the Clepsydra</h2>
+        <p class="overlay-subtitle">
+          Every brass sluice and rosewood marimba across the five ancient chambers sings in
+          perfect hydraulic resonance.
+        </p>
+
+        <div class="overlay-stats">
+          <div class="overlay-stat">
+            <span class="overlay-stat__label">Grand Total Score</span>
+            <strong id="victory-total-score" class="overlay-stat__value">0</strong>
+          </div>
+          <div class="overlay-stat">
+            <span class="overlay-stat__label">Resonance Stars</span>
+            <strong id="victory-total-stars" class="overlay-stat__value">0 / 15 ★</strong>
+          </div>
+        </div>
+
+        <div class="overlay-actions">
+          <button id="btn-victory-replay" class="btn btn--primary btn--lg" type="button">
+            Replay Chambers
+          </button>
+          <button id="btn-victory-menu" class="btn btn--secondary" type="button">
+            Return to Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- SCREEN: SETTINGS -->
     <section id="screen-settings" class="screen" aria-label="Settings">
       <div class="arcade-panel settings-panel">

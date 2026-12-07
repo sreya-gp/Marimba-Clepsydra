@@ -610,3 +610,99 @@
 .level-card__btn {
   width: 100%;
 }
+
+/* ---- Overlay Screens (Pause, Level Complete, Game Over, Victory) ---- */
+.overlay-panel {
+  width: min(100%, 520px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.victory-panel {
+  width: min(100%, 600px);
+  border-color: rgba(247, 216, 129, 0.55);
+  box-shadow: 0 28px 72px rgba(2, 5, 14, 0.82), 0 0 40px rgba(223, 179, 84, 0.22);
+}
+
+.victory-title {
+  background: linear-gradient(180deg, #fff5d6 0%, #f1ca6c 60%, #b87e3c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.eyebrow--danger {
+  color: var(--status-danger);
+}
+
+.overlay-subtitle {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.overlay-reason {
+  margin: 4px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  font-size: 0.88rem;
+  color: #fecaca;
+}
+
+.overlay-stars {
+  display: inline-flex;
+  gap: 10px;
+  font-size: 2.1rem;
+  margin: 4px 0;
+}
+
+.overlay-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 6px 0 8px;
+}
+
+.overlay-stat {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(7, 11, 20, 0.68);
+  border: 1px solid rgba(223, 179, 84, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.overlay-stat__label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.overlay-stat__value {
+  font-family: var(--font-mono);
+  font-size: 1.3rem;
+  color: var(--gold-bright);
+}
+
+.overlay-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.overlay-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}

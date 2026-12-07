@@ -1,0 +1,173 @@
+import { LEVELS, SCREENS } from '../config/constants.js';
+
+/**
+ * Controls DOM screen visibility, overlay content, and HUD telemetry updates.
+ */
+export class ScreenManager {
+  constructor(stateManager, handlers) {
+    this.stateManager = stateManager;
+    this.handlers = handlers;
+
+    this.screens = {
+      [SCREENS.MAIN_MENU]: document.getElementById('screen-main-menu'),
+      [SCREENS.LEVEL_SELECT]: document.getElementById('screen-level-select'),
+      [SCREENS.GAMEPLAY]: document.getElementById('screen-gameplay'),
+      [SCREENS.PAUSE]: document.getElementById('screen-pause'),
+      [SCREENS.LEVEL_COMPLETE]: document.getElementById('screen-level-complete'),
+      [SCREENS.GAME_OVER]: document.getElementById('screen-game-over'),
+      [SCREENS.SETTINGS]: document.getElementById('screen-settings'),
+      [SCREENS.FINAL_VICTORY]: document.getElementById('screen-final-victory'),
+    };
+
+    this.hud = {
+      eyebrow: document.getElementById('hud-chamber-eyebrow'),
+      title: document.getElementById('hud-chamber-title'),
+      score: document.getElementById('hud-score'),
+      timer: document.getElementById('hud-timer'),
+      pitch: document.getElementById('hud-pitch'),
+      gate: document.getElementById('hud-gate'),
+    };
+
+    this.instructionsModal = document.getElementById('modal-instructions');
+    this._bindActions();
+  }
+
+  _bindActions() {
+    const bind = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
+
+    // Pause Screen buttons
+    bind('btn-pause-resume', () => this.handlers.onResume?.());
+    bind('btn-pause-restart', () => this.handlers.onRestart?.());
+    bind('btn-pause-settings', () => this.handlers.onOpenSettings?.());
+    bind('btn-pause-levels', () => this.handlers.onOpenLevels?.());
+    bind('btn-pause-menu', () => this.handlers.onMainMenu?.());
+
+    // Level Complete buttons
+    bind('btn-complete-next', () => this.handlers.onNextLevel?.());
+    bind('btn-complete-replay', () => this.handlers.onRestart?.());
+    bind('btn-complete-levels', () => this.handlers.onOpenLevels?.());
+
+    // Game Over buttons
+    bind('btn-gameover-retry', () => this.handlers.onRestart?.());
+    bind('btn-gameover-levels', () => this.handlers.onOpenLevels?.());
+    bind('btn-gameover-menu', () => this.handlers.onMainMenu?.());
+
+    // Final Victory buttons
+    bind('btn-victory-replay', () => this.handlers.onOpenLevels?.());
+    bind('btn-victory-menu', () => this.handlers.onMainMenu?.());
+
+    // Gameplay HUD buttons
+    bind('btn-hud-pause', () => this.handlers.onPause?.());
+    bind('btn-hud-restart', () => this.handlers.onRestart?.());
+    bind('btn-touch-pitch-down', () => this.handlers.onPitchStep?.(-1));
+    bind('btn-touch-pitch-up', () => this.handlers.onPitchStep?.(1));
+    bind('btn-touch-gate', () => this.handlers.onGateToggle?.());
+  }
+
+  renderState(snapshot) {
+    const { currentScreen, baseScreen, isOverlay, payload } = snapshot;
+
+    Object.entries(this.screens).forEach(([screenId, el]) => {
+      if (!el) return;
+      const active =
+        screenId === currentScreen ||
+        (isOverlay && screenId === SCREENS.GAMEPLAY && baseScreen === SCREENS.GAMEPLAY);
+      el.classList.toggle('is-active', active);
+    });
+
+    if (currentScreen === SCREENS.PAUSE) {
+      const lvl = LEVELS.find((l) => l.id === snapshot.activeLevelId) || LEVELS[0];
+      const pauseLabel = document.getElementById('pause-chamber-name');
+      if (pauseLabel) pauseLabel.textContent = `Chamber ${lvl.roman} · ${lvl.name}`;
+    }
+
+    if (currentScreen === SCREENS.LEVEL_COMPLETE && payload) {
+      this._populateLevelComplete(payload);
+    }
+
+    if (currentScreen === SCREENS.GAME_OVER && payload) {
+      this._populateGameOver(payload);
+    }
+
+    if (currentScreen === SCREENS.FINAL_VICTORY && payload) {
+      this._populateFinalVictory(payload);
+    }
+  }
+
+  _populateLevelComplete({ levelId, score = 0, stars = 1, timeRemaining = 0 }) {
+    const lvl = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
+    const titleEl = document.getElementById('complete-chamber-name');
+    const scoreEl = document.getElementById('complete-score');
+    const timeEl = document.getElementById('complete-time');
+    const starsEl = document.getElementById('complete-stars');
+    const nextBtn = document.getElementById('btn-complete-next');
+
+    if (titleEl) titleEl.textContent = `Chamber ${lvl.roman} · ${lvl.name}`;
+    if (scoreEl) scoreEl.textContent = score.toLocaleString();
+    if (timeEl) timeEl.textContent = `${Math.ceil(timeRemaining)}s`;
+    if (starsEl) {
+      starsEl.innerHTML = [1, 2, 3]
+        .map(
+          (n) =>
+            `<span class="star-icon ${n <= stars ? 'is-earned' : ''}" aria-hidden="true">★</span>`
+        )
+        .join('');
+    }
+    if (nextBtn) {
+      nextBtn.textContent = levelId >= LEVELS.length ? 'Claim Grand Victory' : 'Next Chamber →';
+    }
+  }
+
+  _populateGameOver({ levelId, score = 0, reason = '' }) {
+    const lvl = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
+    const chamberEl = document.getElementById('gameover-chamber-name');
+    const reasonEl = document.getElementById('gameover-reason');
+    const scoreEl = document.getElementById('gameover-score');
+
+    if (chamberEl) chamberEl.textContent = `Chamber ${lvl.roman} · ${lvl.name}`;
+    if (reasonEl) reasonEl.textContent = reason || 'Water equilibrium was lost.';
+    if (scoreEl) scoreEl.textContent = score.toLocaleString();
+  }
+
+  _populateFinalVictory({ totalScore = 0, totalStars = 0 }) {
+    const scoreEl = document.getElementById('victory-total-score');
+    const starsEl = document.getElementById('victory-total-stars');
+    if (scoreEl) scoreEl.textContent = totalScore.toLocaleString();
+    if (starsEl) starsEl.textContent = `${totalStars} / ${LEVELS.length * 3} ★`;
+  }
+
+  updateHud(engine) {
+    if (!engine) return;
+    const activeBar = engine.getActiveBar();
+    const secs = Math.ceil(engine.timeRemaining);
+
+    if (this.hud.eyebrow) {
+      this.hud.eyebrow.textContent = `Chamber ${engine.level.roman} · ${engine.level.difficultyLabel}`;
+    }
+    if (this.hud.title) this.hud.title.textContent = engine.level.name;
+    if (this.hud.score) this.hud.score.textContent = engine.score.toLocaleString();
+    if (this.hud.timer) {
+      this.hud.timer.textContent = `${secs}s`;
+      this.hud.timer.classList.toggle('hud-stat__value--danger', secs <= 15);
+    }
+    if (this.hud.pitch) {
+      this.hud.pitch.textContent = `${activeBar.note} · ${activeBar.dripRate.toFixed(2)}x`;
+    }
+    if (this.hud.gate) {
+      this.hud.gate.textContent = engine.gateOpen ? 'OPEN' : 'SEALED';
+      this.hud.gate.classList.toggle('hud-stat__value--water', engine.gateOpen);
+    }
+  }
+
+  openInstructions() {
+    this.instructionsModal?.classList.add('is-open');
+  }
+
+  closeInstructions() {
+    this.instructionsModal?.classList.remove('is-open');
+  }
+
+  isInstructionsOpen() {
+    return Boolean(this.instructionsModal?.classList.contains('is-open'));
+  }
+}

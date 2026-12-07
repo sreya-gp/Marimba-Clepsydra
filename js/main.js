@@ -1,57 +1,173 @@
-import { GAME_TITLE, GAME_VERSION, SCREENS } from './config/constants.js';
-import { StorageService } from './services/storage.js';
+import { GAME_TITLE, GAME_VERSION, LEVELS, SCREENS } from './config/constants.js';
+import { StateManager } from './core/stateManager.js';
+import { CanvasManager } from './engine/canvasManager.js';
+import { InputHandler } from './engine/input.js';
+import { GameLoop } from './engine/loop.js';
+import { AmphitheaterRenderer } from './engine/renderer.js';
+import { ClepsydraEngine } from './game/clepsydraEngine.js';
 import { AudioService } from './services/audio.js';
-import { SettingsPanel } from './ui/settingsPanel.js';
+import { StorageService } from './services/storage.js';
 import { LevelSelectUI } from './ui/levelSelect.js';
+import { ScreenManager } from './ui/screenManager.js';
+import { SettingsPanel } from './ui/settingsPanel.js';
 
 /**
- * Phase 1 bootstrap: Landing Page, Level Selection & Settings.
+ * Marimba Clepsydra - Main Application Bootstrap & Coordinator
  */
 export function initApp() {
   let settings = StorageService.loadSettings();
   let progress = StorageService.loadProgress();
+
   const audio = new AudioService(settings);
+  const stateManager = new StateManager(SCREENS.MAIN_MENU);
 
-  const screenEls = {
-    [SCREENS.MAIN_MENU]: document.getElementById('screen-main-menu'),
-    [SCREENS.LEVEL_SELECT]: document.getElementById('screen-level-select'),
-    [SCREENS.SETTINGS]: document.getElementById('screen-settings'),
-  };
-  const instructionsModal = document.getElementById('modal-instructions');
+  const canvasEl = document.getElementById('game-canvas');
+  const stageEl = document.getElementById('canvas-stage');
+  const canvasManager = new CanvasManager(canvasEl, stageEl);
+  const renderer = new AmphitheaterRenderer(settings);
 
-  const telemetryScore = document.getElementById('telemetry-total-score');
-  const telemetryChambers = document.getElementById('telemetry-chambers');
+  const engine = new ClepsydraEngine({
+    audio,
+    onEvent: (eventType, details) => {
+      if (eventType === 'complete') {
+        progress = StorageService.recordLevelResult(
+          details.levelId,
+          details.score,
+          details.stars
+        );
+        updateLandingTelemetry();
+        loop.setPaused(true);
+        stateManager.transition(SCREENS.LEVEL_COMPLETE, details);
+      } else if (eventType === 'gameover') {
+        loop.setPaused(true);
+        stateManager.transition(SCREENS.GAME_OVER, details);
+      }
+    },
+  });
 
-  function updateLandingTelemetry() {
-    if (telemetryScore) {
-      telemetryScore.textContent = progress.totalScore.toLocaleString();
+  const loop = new GameLoop({
+    onUpdate: (dt) => {
+      engine.update(dt);
+      screenManager.updateHud(engine);
+    },
+    onRender: () => {
+      const ctx = canvasManager.beginFrame();
+      renderer.render(ctx, engine);
+      canvasManager.endFrame();
+    },
+  });
+
+  function startChamber(levelId) {
+    const targetId = levelId || progress.highestUnlockedLevel || 1;
+    engine.reset(targetId);
+    stateManager.transition(SCREENS.GAMEPLAY, { levelId: targetId });
+    canvasManager.resize();
+    screenManager.updateHud(engine);
+    loop.start();
+    loop.setPaused(false);
+  }
+
+  function handlePauseToggle() {
+    if (screenManager.isInstructionsOpen()) {
+      screenManager.closeInstructions();
+      return;
     }
-    if (telemetryChambers) {
-      const cleared = Object.values(progress.levels).filter((l) => l.completed).length;
-      telemetryChambers.textContent = `${cleared} / 5`;
+
+    const current = stateManager.currentScreen;
+    if (current === SCREENS.GAMEPLAY) {
+      audio.playUiClick();
+      loop.setPaused(true);
+      stateManager.transition(SCREENS.PAUSE);
+    } else if (current === SCREENS.PAUSE) {
+      audio.playUiClick();
+      loop.setPaused(false);
+      stateManager.transition(SCREENS.GAMEPLAY);
+    } else if (current === SCREENS.SETTINGS) {
+      audio.playUiClick();
+      stateManager.returnFromSettings();
+    } else if (current === SCREENS.LEVEL_SELECT) {
+      audio.playUiClick();
+      stateManager.transition(SCREENS.MAIN_MENU);
     }
   }
 
-  function showScreen(screenId) {
-    Object.entries(screenEls).forEach(([key, el]) => {
-      el?.classList.toggle('is-active', key === screenId);
-    });
-    if (screenId === SCREENS.LEVEL_SELECT) {
+  const input = new InputHandler({
+    canvasManager,
+    onPitchStep: (delta) => engine.stepPitch(delta),
+    onSelectBar: (barIdx) => engine.setBar(barIdx),
+    onGateToggle: () => engine.toggleGate(),
+    onPause: handlePauseToggle,
+    onRestart: () => {
+      if (
+        stateManager.currentScreen === SCREENS.GAMEPLAY ||
+        stateManager.currentScreen === SCREENS.PAUSE ||
+        stateManager.currentScreen === SCREENS.GAME_OVER
+      ) {
+        audio.playUiClick();
+        startChamber(stateManager.activeLevelId);
+      }
+    },
+  });
+  input.attach(canvasEl);
+
+  const screenManager = new ScreenManager(stateManager, {
+    onResume: () => {
+      audio.playUiClick();
+      loop.setPaused(false);
+      stateManager.transition(SCREENS.GAMEPLAY);
+    },
+    onRestart: () => {
+      audio.playUiClick();
+      startChamber(stateManager.activeLevelId);
+    },
+    onPause: handlePauseToggle,
+    onOpenSettings: () => {
+      audio.playUiClick();
+      stateManager.transition(SCREENS.SETTINGS);
+    },
+    onOpenLevels: () => {
+      audio.playUiClick();
+      loop.stop();
       levelSelectUI.render(progress);
-    }
-  }
+      stateManager.transition(SCREENS.LEVEL_SELECT);
+    },
+    onMainMenu: () => {
+      audio.playUiClick();
+      loop.stop();
+      updateLandingTelemetry();
+      stateManager.transition(SCREENS.MAIN_MENU);
+    },
+    onNextLevel: () => {
+      audio.playUiClick();
+      const nextId = stateManager.activeLevelId + 1;
+      if (nextId > LEVELS.length) {
+        const totalStars = Object.values(progress.levels).reduce(
+          (sum, entry) => sum + (entry.stars || 0),
+          0
+        );
+        loop.stop();
+        stateManager.transition(SCREENS.FINAL_VICTORY, {
+          totalScore: progress.totalScore,
+          totalStars,
+        });
+      } else {
+        startChamber(nextId);
+      }
+    },
+    onPitchStep: (delta) => engine.stepPitch(delta),
+    onGateToggle: () => engine.toggleGate(),
+  });
 
   const levelSelectUI = new LevelSelectUI({
     containerEl: document.getElementById('level-cards-grid'),
     summaryEl: document.getElementById('level-select-summary'),
     onSelectLevel: (levelId) => {
       audio.playUiClick();
-      // Gameplay screen navigation wired in Commit 5
-      window.dispatchEvent(new CustomEvent('clepsydra:selectLevel', { detail: { levelId } }));
+      startChamber(levelId);
     },
     onBack: () => {
       audio.playUiClick();
-      showScreen(SCREENS.MAIN_MENU);
+      stateManager.transition(SCREENS.MAIN_MENU);
     },
   });
 
@@ -59,6 +175,7 @@ export function initApp() {
     onSettingsChange: (updated) => {
       settings = updated;
       audio.updateSettings(updated);
+      renderer.updateSettings(updated);
     },
     onResetProgress: () => {
       progress = StorageService.resetProgress();
@@ -68,50 +185,73 @@ export function initApp() {
     },
     onBack: () => {
       audio.playUiClick();
-      showScreen(SCREENS.MAIN_MENU);
+      stateManager.returnFromSettings();
     },
   });
 
-  settingsPanel.sync(settings);
-  levelSelectUI.render(progress);
-  updateLandingTelemetry();
+  function updateLandingTelemetry() {
+    const scoreEl = document.getElementById('telemetry-total-score');
+    const chambersEl = document.getElementById('telemetry-chambers');
+    if (scoreEl) scoreEl.textContent = progress.totalScore.toLocaleString();
+    if (chambersEl) {
+      const cleared = Object.values(progress.levels).filter((l) => l.completed).length;
+      chambersEl.textContent = `${cleared} / ${LEVELS.length}`;
+    }
+  }
+
+  stateManager.subscribe((snapshot) => {
+    screenManager.renderState(snapshot);
+    input.setEnabled(snapshot.currentScreen === SCREENS.GAMEPLAY);
+    if (snapshot.currentScreen === SCREENS.LEVEL_SELECT) {
+      levelSelectUI.render(progress);
+    }
+  });
+
+  // Main Menu buttons
+  document.getElementById('btn-play-primary')?.addEventListener('click', () => {
+    audio.playUiClick();
+    startChamber(progress.highestUnlockedLevel || 1);
+  });
 
   document.getElementById('btn-open-levels')?.addEventListener('click', () => {
     audio.playUiClick();
-    showScreen(SCREENS.LEVEL_SELECT);
-  });
-
-  document.getElementById('btn-play-primary')?.addEventListener('click', () => {
-    audio.playUiClick();
-    showScreen(SCREENS.LEVEL_SELECT);
+    stateManager.transition(SCREENS.LEVEL_SELECT);
   });
 
   document.getElementById('btn-open-settings')?.addEventListener('click', () => {
     audio.playUiClick();
-    showScreen(SCREENS.SETTINGS);
+    stateManager.transition(SCREENS.SETTINGS);
   });
 
   document.getElementById('btn-open-instructions')?.addEventListener('click', () => {
     audio.playUiClick();
-    instructionsModal?.classList.add('is-open');
+    screenManager.openInstructions();
   });
 
   document.getElementById('btn-close-instructions')?.addEventListener('click', () => {
     audio.playUiClick();
-    instructionsModal?.classList.remove('is-open');
+    screenManager.closeInstructions();
   });
 
-  instructionsModal?.addEventListener('click', (event) => {
-    if (event.target === instructionsModal) {
-      instructionsModal.classList.remove('is-open');
+  document.getElementById('modal-instructions')?.addEventListener('click', (event) => {
+    if (event.target.id === 'modal-instructions') {
+      screenManager.closeInstructions();
     }
   });
+
+  // Sync initial UI state
+  settingsPanel.sync(settings);
+  levelSelectUI.render(progress);
+  updateLandingTelemetry();
+  stateManager.transition(SCREENS.MAIN_MENU);
 
   return {
     title: GAME_TITLE,
     version: GAME_VERSION,
+    stateManager,
+    engine,
     audio,
-    showScreen,
+    startChamber,
     getSettings: () => settings,
     getProgress: () => progress,
   };

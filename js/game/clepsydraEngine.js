@@ -1,4 +1,5 @@
 import { LEVELS, MARIMBA_BARS, TIDE_STATES } from '../config/constants.js';
+import { AcousticDampenerSystem } from './acousticDampeners.js';
 import { WaterSimulation } from './waterSimulation.js';
 
 /**
@@ -22,6 +23,7 @@ export class ClepsydraEngine {
         }
       },
     });
+    this.dampenerSystem = new AcousticDampenerSystem();
 
     this.reset(1);
   }
@@ -73,6 +75,15 @@ export class ClepsydraEngine {
     this.outcomeReason = '';
 
     this.simulation.configure(this.level, this.cycleIndex);
+    this.dampenerSystem.configure(this.level.acousticDampeners);
+  }
+
+  get dampenersEnabled() {
+    return this.dampenerSystem.enabled;
+  }
+
+  get dampeners() {
+    return this.dampenerSystem.dampeners;
   }
 
   get vessels() {
@@ -99,6 +110,18 @@ export class ClepsydraEngine {
     if (this.status !== 'playing') return;
     const mIdx = malletIndex === 1 ? 1 : 0;
     const clamped = Math.max(0, Math.min(MARIMBA_BARS.length - 1, index));
+
+    const hitDampener = this.dampenerSystem.checkInterference(mIdx, clamped);
+    if (hitDampener) {
+      this.audio?.playMutedDampener?.();
+      this.gateFeedback = {
+        type: 'error',
+        text: 'DAMPENER INTERFERENCE! Time strikes on the off-beat.',
+        timer: 1.5,
+      };
+      return;
+    }
+
     this.malletIndices[mIdx] = clamped;
     this.malletStrikeTimers[mIdx] = 0.24;
     this.barGlows[mIdx][clamped] = 1.0;
@@ -329,6 +352,9 @@ export class ClepsydraEngine {
         MARIMBA_BARS[this.malletIndices[1]].dripRate) *
       0.5;
     this.gearAngle += dt * (0.28 + avgRate * 0.36);
+
+    // Update off-beat acoustic dampeners
+    this.dampenerSystem.update(dt);
 
     // Update dual water vessels & siphons
     this.simulation.update(dt, this.malletIndices, true, {

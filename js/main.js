@@ -2,17 +2,21 @@ import { GAME_TITLE, GAME_VERSION, SCREENS } from './config/constants.js';
 import { StorageService } from './services/storage.js';
 import { AudioService } from './services/audio.js';
 import { SettingsPanel } from './ui/settingsPanel.js';
+import { LevelSelectUI } from './ui/levelSelect.js';
 
 /**
- * Phase 1 bootstrap: Landing Page, Instructions Modal & Settings controller.
+ * Phase 1 bootstrap: Landing Page, Level Selection & Settings.
  */
 export function initApp() {
   let settings = StorageService.loadSettings();
   let progress = StorageService.loadProgress();
   const audio = new AudioService(settings);
 
-  const mainMenuEl = document.getElementById('screen-main-menu');
-  const settingsEl = document.getElementById('screen-settings');
+  const screenEls = {
+    [SCREENS.MAIN_MENU]: document.getElementById('screen-main-menu'),
+    [SCREENS.LEVEL_SELECT]: document.getElementById('screen-level-select'),
+    [SCREENS.SETTINGS]: document.getElementById('screen-settings'),
+  };
   const instructionsModal = document.getElementById('modal-instructions');
 
   const telemetryScore = document.getElementById('telemetry-total-score');
@@ -28,10 +32,28 @@ export function initApp() {
     }
   }
 
-  function showBasicScreen(screenId) {
-    mainMenuEl?.classList.toggle('is-active', screenId === SCREENS.MAIN_MENU);
-    settingsEl?.classList.toggle('is-active', screenId === SCREENS.SETTINGS);
+  function showScreen(screenId) {
+    Object.entries(screenEls).forEach(([key, el]) => {
+      el?.classList.toggle('is-active', key === screenId);
+    });
+    if (screenId === SCREENS.LEVEL_SELECT) {
+      levelSelectUI.render(progress);
+    }
   }
+
+  const levelSelectUI = new LevelSelectUI({
+    containerEl: document.getElementById('level-cards-grid'),
+    summaryEl: document.getElementById('level-select-summary'),
+    onSelectLevel: (levelId) => {
+      audio.playUiClick();
+      // Gameplay screen navigation wired in Commit 5
+      window.dispatchEvent(new CustomEvent('clepsydra:selectLevel', { detail: { levelId } }));
+    },
+    onBack: () => {
+      audio.playUiClick();
+      showScreen(SCREENS.MAIN_MENU);
+    },
+  });
 
   const settingsPanel = new SettingsPanel({
     onSettingsChange: (updated) => {
@@ -41,20 +63,32 @@ export function initApp() {
     onResetProgress: () => {
       progress = StorageService.resetProgress();
       updateLandingTelemetry();
+      levelSelectUI.render(progress);
       audio.playUiClick();
     },
     onBack: () => {
       audio.playUiClick();
-      showBasicScreen(SCREENS.MAIN_MENU);
+      showScreen(SCREENS.MAIN_MENU);
     },
   });
 
   settingsPanel.sync(settings);
+  levelSelectUI.render(progress);
   updateLandingTelemetry();
+
+  document.getElementById('btn-open-levels')?.addEventListener('click', () => {
+    audio.playUiClick();
+    showScreen(SCREENS.LEVEL_SELECT);
+  });
+
+  document.getElementById('btn-play-primary')?.addEventListener('click', () => {
+    audio.playUiClick();
+    showScreen(SCREENS.LEVEL_SELECT);
+  });
 
   document.getElementById('btn-open-settings')?.addEventListener('click', () => {
     audio.playUiClick();
-    showBasicScreen(SCREENS.SETTINGS);
+    showScreen(SCREENS.SETTINGS);
   });
 
   document.getElementById('btn-open-instructions')?.addEventListener('click', () => {
@@ -77,6 +111,7 @@ export function initApp() {
     title: GAME_TITLE,
     version: GAME_VERSION,
     audio,
+    showScreen,
     getSettings: () => settings,
     getProgress: () => progress,
   };

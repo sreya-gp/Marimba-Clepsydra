@@ -6,10 +6,45 @@ export class AudioService {
   constructor(settings) {
     this.settings = { ...settings };
     this.ctx = null;
+    this._musicTimer = null;
+    this._musicStep = 0;
   }
 
   updateSettings(settings) {
     this.settings = { ...settings };
+    if (!this.settings.ambientEnabled || !this.settings.sfxEnabled || this.settings.masterVolume <= 0) {
+      this.stopMusic();
+    }
+  }
+
+  startMusic() {
+    if (this._musicTimer || !this.settings.ambientEnabled || !this.settings.sfxEnabled) return;
+    const pattern = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0];
+    this._musicTimer = setInterval(() => {
+      const ctx = this._ensureContext();
+      if (!ctx || !this.settings.ambientEnabled) return;
+      const freq = pattern[this._musicStep % pattern.length];
+      this._musicStep += 1;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.5, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.03 * this.settings.masterVolume, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.48);
+    }, 520);
+  }
+
+  stopMusic() {
+    if (this._musicTimer) {
+      clearInterval(this._musicTimer);
+      this._musicTimer = null;
+    }
   }
 
   _ensureContext() {

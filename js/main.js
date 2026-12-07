@@ -66,6 +66,7 @@ export function initApp() {
     screenManager.updateHud(engine);
     loop.start();
     loop.setPaused(false);
+    audio.startMusic();
   }
 
   function handlePauseToggle() {
@@ -77,10 +78,12 @@ export function initApp() {
     const current = stateManager.currentScreen;
     if (current === SCREENS.GAMEPLAY) {
       audio.playUiClick();
+      audio.stopMusic();
       loop.setPaused(true);
       stateManager.transition(SCREENS.PAUSE);
     } else if (current === SCREENS.PAUSE) {
       audio.playUiClick();
+      audio.startMusic();
       loop.setPaused(false);
       stateManager.transition(SCREENS.GAMEPLAY);
     } else if (current === SCREENS.SETTINGS) {

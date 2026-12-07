@@ -197,21 +197,33 @@
           </div>
         </div>
 
-        <div class="hud-cluster">
+        <div class="hud-cluster hud-cluster--stats">
+          <div class="hud-stat">
+            <span class="hud-stat__label">Progress</span>
+            <span id="hud-progress" class="hud-stat__value">1 / 2</span>
+          </div>
           <div class="hud-stat">
             <span class="hud-stat__label">Score</span>
             <span id="hud-score" class="hud-stat__value">0</span>
           </div>
           <div class="hud-stat">
-            <span class="hud-stat__label">Sandglass</span>
-            <span id="hud-timer" class="hud-stat__value">75s</span>
+            <span class="hud-stat__label">Timer</span>
+            <span id="hud-timer" class="hud-stat__value">0s</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-stat__label">Target Level</span>
+            <span id="hud-targets" class="hud-stat__value">55% · 68%</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-stat__label">Actual Level</span>
+            <span id="hud-actuals" class="hud-stat__value hud-stat__value--water">16% · 20%</span>
           </div>
           <div class="hud-stat">
             <span class="hud-stat__label">Mallet Pitch</span>
-            <span id="hud-pitch" class="hud-stat__value hud-stat__value--water">E4 · 1.00x</span>
+            <span id="hud-pitch" class="hud-stat__value hud-stat__value--water">E4 · E4</span>
           </div>
           <div class="hud-stat">
-            <span class="hud-stat__label">Brass Gate</span>
+            <span class="hud-stat__label">Gate Status</span>
             <span id="hud-gate" class="hud-stat__value">SEALED</span>
           </div>
         </div>

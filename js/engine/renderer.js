@@ -241,6 +241,18 @@ export class AmphitheaterRenderer {
       gy + 26
     );
 
+    // Expanding resonance pulse waves on gate match / jam
+    for (const wave of engine.gatePulseWaves || []) {
+      ctx.save();
+      ctx.strokeStyle = wave.color;
+      ctx.globalAlpha = Math.max(0, wave.alpha);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(gx, gy, wave.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 

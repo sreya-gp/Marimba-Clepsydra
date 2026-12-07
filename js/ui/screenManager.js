@@ -22,8 +22,11 @@ export class ScreenManager {
     this.hud = {
       eyebrow: document.getElementById('hud-chamber-eyebrow'),
       title: document.getElementById('hud-chamber-title'),
+      progress: document.getElementById('hud-progress'),
       score: document.getElementById('hud-score'),
       timer: document.getElementById('hud-timer'),
+      targets: document.getElementById('hud-targets'),
+      actuals: document.getElementById('hud-actuals'),
       pitch: document.getElementById('hud-pitch'),
       gate: document.getElementById('hud-gate'),
     };
@@ -142,22 +145,42 @@ export class ScreenManager {
     if (!engine) return;
     const leftBar = engine.getActiveBar(0);
     const rightBar = engine.getActiveBar(1);
-    const secs = Math.ceil(engine.timeRemaining);
+    const [vLeft, vRight] = engine.vessels;
+    const secs = Math.ceil(engine.level.hasCountdown ? engine.timeRemaining : engine.timeElapsed);
 
     if (this.hud.eyebrow) {
       this.hud.eyebrow.textContent = `Chamber ${engine.level.roman} · ${engine.level.difficultyLabel}`;
     }
     if (this.hud.title) this.hud.title.textContent = engine.level.name;
+    if (this.hud.progress) {
+      const completedCycles =
+        engine.status === 'celebrating' || engine.status === 'complete'
+          ? engine.totalCycles
+          : engine.cycleIndex;
+      this.hud.progress.textContent = `Cycle ${Math.min(engine.totalCycles, completedCycles + 1)} / ${engine.totalCycles}`;
+    }
     if (this.hud.score) this.hud.score.textContent = engine.score.toLocaleString();
     if (this.hud.timer) {
-      this.hud.timer.textContent = engine.level.hasCountdown ? `${secs}s` : `∞ (${secs}s)`;
-      this.hud.timer.classList.toggle('hud-stat__value--danger', engine.level.hasCountdown && secs <= 15);
+      this.hud.timer.textContent = engine.level.hasCountdown ? `${secs}s` : `${secs}s`;
+      this.hud.timer.classList.toggle(
+        'hud-stat__value--danger',
+        engine.level.hasCountdown && secs <= 15
+      );
+    }
+    if (this.hud.targets && vLeft && vRight) {
+      this.hud.targets.textContent = `${Math.round(vLeft.target * 100)}% · ${Math.round(vRight.target * 100)}%`;
+    }
+    if (this.hud.actuals && vLeft && vRight) {
+      const bothReady = vLeft.inZone && vRight.inZone;
+      this.hud.actuals.textContent = `${Math.round(vLeft.level * 100)}% · ${Math.round(vRight.level * 100)}%`;
+      this.hud.actuals.classList.toggle('hud-stat__value--success', bothReady);
+      this.hud.actuals.classList.toggle('hud-stat__value--water', !bothReady);
     }
     if (this.hud.pitch) {
-      this.hud.pitch.textContent = `L:${leftBar.note} · R:${rightBar.note}`;
+      this.hud.pitch.textContent = `${leftBar.note} · ${rightBar.note}`;
     }
     if (this.hud.gate) {
-      const bothReady = engine.vessels.length === 2 && engine.vessels[0].inZone && engine.vessels[1].inZone;
+      const bothReady = Boolean(vLeft?.inZone && vRight?.inZone);
       this.hud.gate.textContent = engine.gateOpen
         ? 'OPEN'
         : engine.gateCooldownTimer > 0
@@ -165,7 +188,8 @@ export class ScreenManager {
           : bothReady
             ? 'READY'
             : 'SEALED';
-      this.hud.gate.classList.toggle('hud-stat__value--water', engine.gateOpen || bothReady);
+      this.hud.gate.classList.toggle('hud-stat__value--success', bothReady && !engine.gateOpen);
+      this.hud.gate.classList.toggle('hud-stat__value--water', engine.gateOpen);
       this.hud.gate.classList.toggle('hud-stat__value--danger', engine.gateCooldownTimer > 0);
     }
   }

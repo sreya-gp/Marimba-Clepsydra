@@ -24,8 +24,14 @@
 
 .hud-cluster {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
+}
+
+.hud-cluster--stats {
+  flex: 1 1 auto;
+  justify-content: center;
 }
 
 .hud-chamber__eyebrow {
@@ -70,6 +76,10 @@
 
 .hud-stat__value--water {
   color: var(--water-bright);
+}
+
+.hud-stat__value--success {
+  color: var(--status-success);
 }
 
 .hud-stat__value--danger {

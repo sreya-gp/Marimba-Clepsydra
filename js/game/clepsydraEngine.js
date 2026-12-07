@@ -47,7 +47,9 @@ export class ClepsydraEngine {
 
     this.gateOpen = false;
     this.gateAnim = 0;
+    this.gateOpenDisplayTimer = 0;
     this.gateCooldownTimer = 0;
+    this.gatePulseWaves = [];
     this.gateFeedback = null; // { type: 'success' | 'error', text: string, timer: number }
     this.completionDelayTimer = 0;
 
@@ -134,15 +136,16 @@ export class ClepsydraEngine {
         text: `Resonance Matched! +${cyclePoints} pts · Advancing to Cycle ${this.cycleIndex + 1}`,
         timer: 2.0,
       };
+      this.gateOpenDisplayTimer = 0.48;
       this.gateCooldownTimer = 0.65;
+      this.gatePulseWaves.push({ radius: 18, alpha: 0.95, color: '#4ade80' });
       this.audio?.playMarimbaNote(MARIMBA_BARS[5].freq);
       this.simulation.configure(this.level, this.cycleIndex);
-      setTimeout(() => {
-        if (this.status === 'playing') this.gateOpen = false;
-      }, 420);
     } else {
       this.status = 'celebrating';
-      this.completionDelayTimer = 1.15;
+      this.completionDelayTimer = 1.25;
+      this.gatePulseWaves.push({ radius: 22, alpha: 1.0, color: '#f7d881' });
+      this.gatePulseWaves.push({ radius: 6, alpha: 0.9, color: '#5ce1ff' });
       this.gateFeedback = {
         type: 'success',
         text: `Chamber Harmonized! +${cyclePoints} pts`,
@@ -158,7 +161,9 @@ export class ClepsydraEngine {
     this.gateCooldownTimer = this.level.gateCooldown || 1.0;
 
     const penalty = this.level.penaltySeconds || 4;
-    this.timeRemaining = Math.max(0, this.timeRemaining - penalty);
+    if (this.level.hasCountdown) {
+      this.timeRemaining = Math.max(0, this.timeRemaining - penalty);
+    }
     this.score = Math.max(0, this.score - 80);
 
     if (!leftOk) this.simulation.triggerFlash(0, 'error');
@@ -168,9 +173,11 @@ export class ClepsydraEngine {
     if (!leftOk) badNames.push('Left');
     if (!rightOk) badNames.push('Right');
 
+    const penaltyLabel = this.level.hasCountdown ? `-${penalty}s & -80 pts` : '-80 pts';
+    this.gatePulseWaves.push({ radius: 14, alpha: 0.9, color: '#f87171' });
     this.gateFeedback = {
       type: 'error',
-      text: `Gate Jammed! ${badNames.join(' & ')} vessel out of band (-${penalty}s)`,
+      text: `Gate Jammed! ${badNames.join(' & ')} vessel out of band (${penaltyLabel})`,
       timer: 1.8,
     };
 
@@ -196,7 +203,20 @@ export class ClepsydraEngine {
     return 1;
   }
 
+  _updatePulseWaves(dt) {
+    for (let i = this.gatePulseWaves.length - 1; i >= 0; i -= 1) {
+      const w = this.gatePulseWaves[i];
+      w.radius += dt * 210;
+      w.alpha -= dt * 1.15;
+      if (w.alpha <= 0) {
+        this.gatePulseWaves.splice(i, 1);
+      }
+    }
+  }
+
   update(dt) {
+    this._updatePulseWaves(dt);
+
     if (this.status === 'celebrating') {
       this.gateAnim += (1 - this.gateAnim) * Math.min(1, dt * 10);
       this.gearAngle += dt * 2.2;
@@ -208,7 +228,7 @@ export class ClepsydraEngine {
           levelId: this.level.id,
           score: this.score,
           stars,
-          timeRemaining: this.timeRemaining,
+          timeRemaining: this.level.hasCountdown ? this.timeRemaining : this.timeElapsed,
         });
       }
       return;
@@ -217,8 +237,16 @@ export class ClepsydraEngine {
     if (this.status !== 'playing') return;
 
     this.timeElapsed += dt;
-    this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+    if (this.level.hasCountdown) {
+      this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+    }
     this.gateCooldownTimer = Math.max(0, this.gateCooldownTimer - dt);
+    if (this.gateOpenDisplayTimer > 0) {
+      this.gateOpenDisplayTimer = Math.max(0, this.gateOpenDisplayTimer - dt);
+      if (this.gateOpenDisplayTimer === 0) {
+        this.gateOpen = false;
+      }
+    }
     this.dripSoundCooldown[0] = Math.max(0, this.dripSoundCooldown[0] - dt);
     this.dripSoundCooldown[1] = Math.max(0, this.dripSoundCooldown[1] - dt);
 
@@ -257,7 +285,7 @@ export class ClepsydraEngine {
     // Update dual water vessels & siphons
     this.simulation.update(dt, this.malletIndices, true);
 
-    if (this.status === 'playing' && this.timeRemaining <= 0) {
+    if (this.status === 'playing' && this.level.hasCountdown && this.timeRemaining <= 0) {
       this.status = 'gameover';
       this.outcomeReason = 'The amphitheater sandglass ran dry before equilibrium.';
       this.audio?.playFailure?.();

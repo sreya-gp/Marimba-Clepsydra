@@ -82,11 +82,89 @@ export class AmphitheaterRenderer {
       640,
       36
     );
+    // Glowing Tide Reversal Dial & Interconnected Water Channel (Level 3+)
+    if (engine.tideEnabled) {
+      this._drawTideDialAndChannel(ctx, engine);
+    }
+
+    ctx.restore();
+  }
+
+  _drawTideDialAndChannel(ctx, engine) {
+    const isFlood = engine.tideState === 'FLOOD';
+    const tideColor = isFlood ? '#f97316' : '#5ce1ff';
+    const gx = 640;
+    const dialY = 186;
+
+    // Interconnected lower tidal channel between pedestals
+    const chY = 456;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 22, 42, 0.9)';
+    ctx.strokeStyle = isFlood ? 'rgba(249, 115, 22, 0.55)' : 'rgba(92, 225, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(VESSEL_GEOMETRY.centersX[0] + 62, chY, 296, 18, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated directional current chevrons
+    const dir = isFlood ? -1 : 1;
+    const phase = ((engine.timeElapsed * 70) % 36) * dir;
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    for (let x = VESSEL_GEOMETRY.centersX[0] + 90; x <= VESSEL_GEOMETRY.centersX[1] - 90; x += 36) {
+      const cx = x + phase;
+      if (cx > VESSEL_GEOMETRY.centersX[0] + 74 && cx < VESSEL_GEOMETRY.centersX[1] - 74) {
+        ctx.fillText(isFlood ? '◀' : '▶', cx, chY + 13);
+      }
+    }
+
+    // Glowing Tide Dial above central gate
+    ctx.fillStyle = '#18100a';
+    ctx.strokeStyle = tideColor;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = tideColor;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(gx, dialY, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Tide countdown arc
+    ctx.strokeStyle = '#f7d881';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(
+      gx,
+      dialY,
+      27,
+      -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * Math.max(0, engine.tideProgress)
+    );
+    ctx.stroke();
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(engine.tideState, gx, dialY - 2);
+    ctx.fillStyle = '#f6eedc';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillText(`${Math.ceil(engine.tideTimer)}s`, gx, dialY + 13);
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.fillText(isFlood ? '◀ FLOOD CURRENT ◀' : '▶ EBB CURRENT ▶', gx, dialY + 48);
     ctx.restore();
   }
 
   _drawInterlockingGears(ctx, engine) {
     const angle = this.settings.reducedMotion ? 0 : engine.gearAngle;
+    if (engine.tideEnabled) {
+      // Larger Level 3 brass machinery
+      this._drawGear(ctx, 130, 170, 92, 18, angle * 0.7, 'rgba(223, 179, 84, 0.24)');
+      this._drawGear(ctx, 1150, 170, 92, 18, -angle * 0.7, 'rgba(223, 179, 84, 0.24)');
+    }
     this._drawGear(ctx, 175, 250, 64, 12, angle, 'rgba(184, 126, 60, 0.32)');
     this._drawGear(ctx, 266, 305, 42, 10, -angle * 1.4, 'rgba(223, 179, 84, 0.25)');
     this._drawGear(ctx, 1105, 250, 64, 12, -angle, 'rgba(184, 126, 60, 0.32)');
@@ -135,6 +213,79 @@ export class AmphitheaterRenderer {
     ctx.arc(0, 0, 10, 0, Math.PI * 2);
     ctx.fillStyle = strokeColor;
     ctx.fill();
+    // Glowing Tide Reversal Dial & Interconnected Water Channel (Level 3+)
+    if (engine.tideEnabled) {
+      this._drawTideDialAndChannel(ctx, engine);
+    }
+
+    ctx.restore();
+  }
+
+  _drawTideDialAndChannel(ctx, engine) {
+    const isFlood = engine.tideState === 'FLOOD';
+    const tideColor = isFlood ? '#f97316' : '#5ce1ff';
+    const gx = 640;
+    const dialY = 186;
+
+    // Interconnected lower tidal channel between pedestals
+    const chY = 456;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 22, 42, 0.9)';
+    ctx.strokeStyle = isFlood ? 'rgba(249, 115, 22, 0.55)' : 'rgba(92, 225, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(VESSEL_GEOMETRY.centersX[0] + 62, chY, 296, 18, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated directional current chevrons
+    const dir = isFlood ? -1 : 1;
+    const phase = ((engine.timeElapsed * 70) % 36) * dir;
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    for (let x = VESSEL_GEOMETRY.centersX[0] + 90; x <= VESSEL_GEOMETRY.centersX[1] - 90; x += 36) {
+      const cx = x + phase;
+      if (cx > VESSEL_GEOMETRY.centersX[0] + 74 && cx < VESSEL_GEOMETRY.centersX[1] - 74) {
+        ctx.fillText(isFlood ? '◀' : '▶', cx, chY + 13);
+      }
+    }
+
+    // Glowing Tide Dial above central gate
+    ctx.fillStyle = '#18100a';
+    ctx.strokeStyle = tideColor;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = tideColor;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(gx, dialY, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Tide countdown arc
+    ctx.strokeStyle = '#f7d881';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(
+      gx,
+      dialY,
+      27,
+      -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * Math.max(0, engine.tideProgress)
+    );
+    ctx.stroke();
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(engine.tideState, gx, dialY - 2);
+    ctx.fillStyle = '#f6eedc';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillText(`${Math.ceil(engine.tideTimer)}s`, gx, dialY + 13);
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.fillText(isFlood ? '◀ FLOOD CURRENT ◀' : '▶ EBB CURRENT ▶', gx, dialY + 48);
     ctx.restore();
   }
 
@@ -294,6 +445,79 @@ export class AmphitheaterRenderer {
       ctx.restore();
     }
 
+    // Glowing Tide Reversal Dial & Interconnected Water Channel (Level 3+)
+    if (engine.tideEnabled) {
+      this._drawTideDialAndChannel(ctx, engine);
+    }
+
+    ctx.restore();
+  }
+
+  _drawTideDialAndChannel(ctx, engine) {
+    const isFlood = engine.tideState === 'FLOOD';
+    const tideColor = isFlood ? '#f97316' : '#5ce1ff';
+    const gx = 640;
+    const dialY = 186;
+
+    // Interconnected lower tidal channel between pedestals
+    const chY = 456;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 22, 42, 0.9)';
+    ctx.strokeStyle = isFlood ? 'rgba(249, 115, 22, 0.55)' : 'rgba(92, 225, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(VESSEL_GEOMETRY.centersX[0] + 62, chY, 296, 18, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated directional current chevrons
+    const dir = isFlood ? -1 : 1;
+    const phase = ((engine.timeElapsed * 70) % 36) * dir;
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    for (let x = VESSEL_GEOMETRY.centersX[0] + 90; x <= VESSEL_GEOMETRY.centersX[1] - 90; x += 36) {
+      const cx = x + phase;
+      if (cx > VESSEL_GEOMETRY.centersX[0] + 74 && cx < VESSEL_GEOMETRY.centersX[1] - 74) {
+        ctx.fillText(isFlood ? '◀' : '▶', cx, chY + 13);
+      }
+    }
+
+    // Glowing Tide Dial above central gate
+    ctx.fillStyle = '#18100a';
+    ctx.strokeStyle = tideColor;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = tideColor;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(gx, dialY, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Tide countdown arc
+    ctx.strokeStyle = '#f7d881';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(
+      gx,
+      dialY,
+      27,
+      -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * Math.max(0, engine.tideProgress)
+    );
+    ctx.stroke();
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(engine.tideState, gx, dialY - 2);
+    ctx.fillStyle = '#f6eedc';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillText(`${Math.ceil(engine.tideTimer)}s`, gx, dialY + 13);
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.fillText(isFlood ? '◀ FLOOD CURRENT ◀' : '▶ EBB CURRENT ▶', gx, dialY + 48);
     ctx.restore();
   }
 
@@ -484,6 +708,79 @@ export class AmphitheaterRenderer {
       ctx.ellipse(ripple.x, ripple.y, ripple.radius, ripple.radius * 0.28, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
+    // Glowing Tide Reversal Dial & Interconnected Water Channel (Level 3+)
+    if (engine.tideEnabled) {
+      this._drawTideDialAndChannel(ctx, engine);
+    }
+
+    ctx.restore();
+  }
+
+  _drawTideDialAndChannel(ctx, engine) {
+    const isFlood = engine.tideState === 'FLOOD';
+    const tideColor = isFlood ? '#f97316' : '#5ce1ff';
+    const gx = 640;
+    const dialY = 186;
+
+    // Interconnected lower tidal channel between pedestals
+    const chY = 456;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 22, 42, 0.9)';
+    ctx.strokeStyle = isFlood ? 'rgba(249, 115, 22, 0.55)' : 'rgba(92, 225, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(VESSEL_GEOMETRY.centersX[0] + 62, chY, 296, 18, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated directional current chevrons
+    const dir = isFlood ? -1 : 1;
+    const phase = ((engine.timeElapsed * 70) % 36) * dir;
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    for (let x = VESSEL_GEOMETRY.centersX[0] + 90; x <= VESSEL_GEOMETRY.centersX[1] - 90; x += 36) {
+      const cx = x + phase;
+      if (cx > VESSEL_GEOMETRY.centersX[0] + 74 && cx < VESSEL_GEOMETRY.centersX[1] - 74) {
+        ctx.fillText(isFlood ? '◀' : '▶', cx, chY + 13);
+      }
+    }
+
+    // Glowing Tide Dial above central gate
+    ctx.fillStyle = '#18100a';
+    ctx.strokeStyle = tideColor;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = tideColor;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(gx, dialY, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Tide countdown arc
+    ctx.strokeStyle = '#f7d881';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(
+      gx,
+      dialY,
+      27,
+      -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * Math.max(0, engine.tideProgress)
+    );
+    ctx.stroke();
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(engine.tideState, gx, dialY - 2);
+    ctx.fillStyle = '#f6eedc';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillText(`${Math.ceil(engine.tideTimer)}s`, gx, dialY + 13);
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.fillText(isFlood ? '◀ FLOOD CURRENT ◀' : '▶ EBB CURRENT ▶', gx, dialY + 48);
     ctx.restore();
   }
 
@@ -522,6 +819,10 @@ export class AmphitheaterRenderer {
 
         ctx.fillStyle = '#5c3a1a';
         ctx.fillRect(bx + bw * 0.25, by + bh - 6, bw * 0.5, 18);
+        if (engine.tideEnabled) {
+          ctx.fillStyle = '#b87e3c';
+          ctx.fillRect(bx + bw * 0.34, by + bh + 12, bw * 0.32, 10);
+        }
 
         const barGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
         barGrad.addColorStop(0, isSelected ? '#8d4d2c' : '#623520');
@@ -601,6 +902,79 @@ export class AmphitheaterRenderer {
     ctx.fillStyle = isSuccess ? '#bbf7d0' : '#fecaca';
     ctx.font = '700 13px "JetBrains Mono", monospace';
     ctx.fillText(engine.gateFeedback.text, 640, 73);
+    // Glowing Tide Reversal Dial & Interconnected Water Channel (Level 3+)
+    if (engine.tideEnabled) {
+      this._drawTideDialAndChannel(ctx, engine);
+    }
+
+    ctx.restore();
+  }
+
+  _drawTideDialAndChannel(ctx, engine) {
+    const isFlood = engine.tideState === 'FLOOD';
+    const tideColor = isFlood ? '#f97316' : '#5ce1ff';
+    const gx = 640;
+    const dialY = 186;
+
+    // Interconnected lower tidal channel between pedestals
+    const chY = 456;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 22, 42, 0.9)';
+    ctx.strokeStyle = isFlood ? 'rgba(249, 115, 22, 0.55)' : 'rgba(92, 225, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(VESSEL_GEOMETRY.centersX[0] + 62, chY, 296, 18, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated directional current chevrons
+    const dir = isFlood ? -1 : 1;
+    const phase = ((engine.timeElapsed * 70) % 36) * dir;
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    for (let x = VESSEL_GEOMETRY.centersX[0] + 90; x <= VESSEL_GEOMETRY.centersX[1] - 90; x += 36) {
+      const cx = x + phase;
+      if (cx > VESSEL_GEOMETRY.centersX[0] + 74 && cx < VESSEL_GEOMETRY.centersX[1] - 74) {
+        ctx.fillText(isFlood ? '◀' : '▶', cx, chY + 13);
+      }
+    }
+
+    // Glowing Tide Dial above central gate
+    ctx.fillStyle = '#18100a';
+    ctx.strokeStyle = tideColor;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = tideColor;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(gx, dialY, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Tide countdown arc
+    ctx.strokeStyle = '#f7d881';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(
+      gx,
+      dialY,
+      27,
+      -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * Math.max(0, engine.tideProgress)
+    );
+    ctx.stroke();
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(engine.tideState, gx, dialY - 2);
+    ctx.fillStyle = '#f6eedc';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillText(`${Math.ceil(engine.tideTimer)}s`, gx, dialY + 13);
+
+    ctx.fillStyle = tideColor;
+    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.fillText(isFlood ? '◀ FLOOD CURRENT ◀' : '▶ EBB CURRENT ▶', gx, dialY + 48);
     ctx.restore();
   }
 }

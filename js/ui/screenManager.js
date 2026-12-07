@@ -29,6 +29,8 @@ export class ScreenManager {
       actuals: document.getElementById('hud-actuals'),
       pitch: document.getElementById('hud-pitch'),
       gate: document.getElementById('hud-gate'),
+      tideWrap: document.getElementById('hud-tide-wrap'),
+      tide: document.getElementById('hud-tide'),
       tutorialBanner: document.getElementById('tutorial-banner'),
       tutorialBadge: document.getElementById('tutorial-step-badge'),
       tutorialText: document.getElementById('tutorial-step-text'),
@@ -205,6 +207,16 @@ export class ScreenManager {
         'hud-stat__value--danger',
         engine.gateCooldownTimer > 0 || !engine.gateWindowOpen
       );
+    }
+
+    if (this.hud.tideWrap && this.hud.tide) {
+      this.hud.tideWrap.hidden = !engine.tideEnabled;
+      if (engine.tideEnabled) {
+        const secsLeft = Math.ceil(engine.tideTimer);
+        this.hud.tide.textContent = `${engine.tideState} · ${secsLeft}s`;
+        this.hud.tide.classList.toggle('hud-stat__value--water', engine.tideState === 'EBB');
+        this.hud.tide.classList.toggle('hud-stat__value--danger', engine.tideState === 'FLOOD');
+      }
     }
 
     if (this.hud.tutorialBanner) {

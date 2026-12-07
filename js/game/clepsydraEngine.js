@@ -1,4 +1,4 @@
-import { LEVELS, MARIMBA_BARS } from '../config/constants.js';
+import { LEVELS, MARIMBA_BARS, TIDE_STATES } from '../config/constants.js';
 import { WaterSimulation } from './waterSimulation.js';
 
 /**
@@ -54,6 +54,14 @@ export class ClepsydraEngine {
     this.gatePulseWaves = [];
     this.gateFeedback = null; // { type: 'success' | 'error', text: string, timer: number }
     this.completionDelayTimer = 0;
+
+    // Tide state (Level 3+)
+    const tideCfg = this.level.tideReversal;
+    this.tideEnabled = Boolean(tideCfg);
+    this.tideState = tideCfg?.initialState || TIDE_STATES.EBB;
+    this.tideInterval = tideCfg?.interval || 8.5;
+    this.tideTimer = this.tideInterval;
+    this.tideProgress = 1;
 
     this.gearAngle = 0;
     this.timeElapsed = 0;
@@ -260,6 +268,18 @@ export class ClepsydraEngine {
     } else {
       this.gateWindowOpen = true;
       this.gateWindowProgress = 1;
+    }
+
+    // Automatic Ebb <-> Flood tide state transitions
+    if (this.tideEnabled) {
+      this.tideTimer -= dt;
+      if (this.tideTimer <= 0) {
+        this.tideTimer += this.tideInterval;
+        this.tideState =
+          this.tideState === TIDE_STATES.EBB ? TIDE_STATES.FLOOD : TIDE_STATES.EBB;
+        this.audio?.playTideShift?.(this.tideState);
+      }
+      this.tideProgress = Math.max(0, Math.min(1, this.tideTimer / this.tideInterval));
     }
     if (this.gateOpenDisplayTimer > 0) {
       this.gateOpenDisplayTimer = Math.max(0, this.gateOpenDisplayTimer - dt);

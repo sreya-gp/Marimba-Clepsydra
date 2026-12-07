@@ -3,7 +3,12 @@
  */
 
 export const GAME_TITLE = 'MARIMBA CLEPSYDRA';
-export const GAME_VERSION = '0.2.0-phase2';
+export const GAME_VERSION = '0.3.0-phase3';
+
+export const TIDE_STATES = Object.freeze({
+  EBB: 'EBB',
+  FLOOD: 'FLOOD',
+});
 
 export const SCREENS = Object.freeze({
   MAIN_MENU: 'main-menu',
@@ -146,27 +151,51 @@ export const LEVELS = Object.freeze([
   {
     id: 3,
     roman: 'III',
-    name: 'Rosewood Harmonic Vault',
-    amphitheater: 'Echoing Timber Gallery',
+    name: 'Tidal Reversal',
+    amphitheater: 'Grand Hydraulic Colonnade',
     difficulty: 3,
     difficultyLabel: 'Artisan',
     vessels: 2,
-    targetDescription: 'Synchronize rapid marimba pitch shifts against draining valves.',
-    targetScore: 2400,
-    timeLimit: 90,
+    targetDescription:
+      'Anticipate automatic Ebb and Flood current reversals across interconnected water-clock systems.',
+    targetScore: 2800,
+    timeLimit: 80,
     hasCountdown: true,
-    penaltySeconds: 6,
-    gateCooldown: 1.2,
-    baseDripMultiplier: 1.3,
-    targetLevels: [0.48, 0.82],
-    cycles: [{ targets: [0.48, 0.82], initial: [0.15, 0.15], label: 'Cycle I' }],
-    systems: [
-      { id: 'left', name: 'Left Siphon', inflowMultiplier: 1.2, outflowRate: 0.05 },
-      { id: 'right', name: 'Right Siphon', inflowMultiplier: 1.1, outflowRate: 0.045 },
+    penaltySeconds: 7,
+    gateCooldown: 1.35,
+    baseDripMultiplier: 1.32,
+    targetLevels: [0.36, 0.84],
+    cycles: [
+      { targets: [0.42, 0.78], initial: [0.2, 0.28], label: 'Cycle I · Ebb & Flood' },
+      { targets: [0.82, 0.38], initial: [0.25, 0.65], label: 'Cycle II · Counter-Tide' },
+      { targets: [0.35, 0.86], initial: [0.58, 0.22], label: 'Cycle III · Tidal Equilibrium' },
     ],
-    tolerance: 0.06,
+    systems: [
+      {
+        id: 'left',
+        name: 'Ebb-Surge Siphon',
+        inflowMultiplier: 1.35,
+        outflowRate: 0.058,
+      },
+      {
+        id: 'right',
+        name: 'Flood-Return Siphon',
+        inflowMultiplier: 1.05,
+        outflowRate: 0.042,
+      },
+    ],
+    tolerance: 0.055,
     accentColor: '#f59e0b',
     showTutorial: false,
+    gateEscapement: {
+      cycleDuration: 3.6,
+      openDuration: 2.2,
+    },
+    tideReversal: {
+      interval: 8.5,
+      initialState: 'EBB',
+      floodSurgeRate: 0.075,
+    },
   },
   {
     id: 4,

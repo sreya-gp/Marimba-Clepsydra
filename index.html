@@ -21,7 +21,290 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Screens and Canvas Stage are mounted progressively across Phase 1 -->
+    <!-- Atmospheric Ancient Amphitheater Backdrop -->
+    <div class="amphitheater-backdrop" aria-hidden="true">
+      <div class="backdrop-colonnade"></div>
+      <svg class="backdrop-gear backdrop-gear--left" viewBox="0 0 200 200">
+        <g fill="none" stroke="currentColor" stroke-width="4">
+          <circle cx="100" cy="100" r="72" stroke-dasharray="14 8" />
+          <circle cx="100" cy="100" r="52" />
+          <circle cx="100" cy="100" r="18" />
+          <line x1="100" y1="14" x2="100" y2="186" />
+          <line x1="14" y1="100" x2="186" y2="100" />
+          <line x1="39" y1="39" x2="161" y2="161" />
+          <line x1="161" y1="39" x2="39" y2="161" />
+        </g>
+      </svg>
+      <svg class="backdrop-gear backdrop-gear--right" viewBox="0 0 200 200">
+        <g fill="none" stroke="currentColor" stroke-width="3.5">
+          <circle cx="100" cy="100" r="80" stroke-dasharray="12 10" />
+          <circle cx="100" cy="100" r="58" />
+          <circle cx="100" cy="100" r="22" />
+          <line x1="100" y1="12" x2="100" y2="188" />
+          <line x1="12" y1="100" x2="188" y2="100" />
+        </g>
+      </svg>
+      <div class="backdrop-vignette"></div>
+    </div>
+
+    <!-- SCREEN: MAIN MENU / LANDING PAGE -->
+    <section id="screen-main-menu" class="screen is-active" aria-label="Main Menu">
+      <div class="landing-shell">
+        <div class="landing-badge">
+          <span class="landing-badge__dot" aria-hidden="true"></span>
+          <span>Ancient Mechanical Water Clock Arcade</span>
+        </div>
+
+        <header class="title-emblem">
+          <svg class="emblem-crest" viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f7d881" />
+                <stop offset="55%" stop-color="#c48a34" />
+                <stop offset="100%" stop-color="#6b4218" />
+              </linearGradient>
+              <linearGradient id="woodGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#7c4427" />
+                <stop offset="100%" stop-color="#351b0e" />
+              </linearGradient>
+              <linearGradient id="waterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#7ae7ff" />
+                <stop offset="100%" stop-color="#11678f" />
+              </linearGradient>
+            </defs>
+
+            <!-- Rotating Brass Escapement Ring -->
+            <g class="emblem-gear">
+              <circle cx="100" cy="100" r="82" fill="none" stroke="url(#brassGrad)" stroke-width="5" stroke-dasharray="10 7" />
+              <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(247,216,129,0.4)" stroke-width="2" />
+            </g>
+
+            <!-- Rosewood Marimba Resonator Bars -->
+            <g>
+              <rect x="40" y="132" width="16" height="30" rx="4" fill="url(#woodGrad)" stroke="#d9a84e" stroke-width="1.2" />
+              <rect x="61" y="126" width="16" height="36" rx="4" fill="url(#woodGrad)" stroke="#d9a84e" stroke-width="1.2" />
+              <rect x="82" y="120" width="16" height="42" rx="4" fill="url(#woodGrad)" stroke="#d9a84e" stroke-width="1.2" />
+              <rect x="103" y="120" width="16" height="42" rx="4" fill="url(#woodGrad)" stroke="#d9a84e" stroke-width="1.2" />
+              <rect x="124" y="126" width="16" height="36" rx="4" fill="url(#woodGrad)" stroke="#d9a84e" stroke-width="1.2" />
+              <rect x="145" y="132" width="16" height="30" rx="4" fill="url(#woodGrad)" stroke="#d9a84e" stroke-width="1.2" />
+            </g>
+
+            <!-- Central Clepsydra Vessel -->
+            <path
+              d="M72 42 H128 L114 82 C110 92 110 98 116 108 L124 120 H76 L84 108 C90 98 90 92 86 82 Z"
+              fill="rgba(13, 30, 52, 0.86)"
+              stroke="url(#brassGrad)"
+              stroke-width="3.5"
+            />
+            <!-- Liquid Inside Vessel -->
+            <path
+              d="M80 109 L120 109 L123 118 H77 Z"
+              fill="url(#waterGrad)"
+              opacity="0.9"
+            />
+            <path
+              d="M77 54 H123 L116 74 H84 Z"
+              fill="url(#waterGrad)"
+              opacity="0.72"
+            />
+            <!-- Glowing Drip -->
+            <path
+              class="emblem-drop"
+              d="M100 84 C104 90 106 94 106 97 A6 6 0 1 1 94 97 C94 94 96 90 100 84 Z"
+              fill="#7ae7ff"
+            />
+
+            <!-- Crossed Mallets -->
+            <line x1="56" y1="54" x2="144" y2="112" stroke="#d9a84e" stroke-width="3" stroke-linecap="round" />
+            <circle cx="54" cy="53" r="6" fill="#f7d881" />
+            <line x1="144" y1="54" x2="56" y2="112" stroke="#d9a84e" stroke-width="3" stroke-linecap="round" />
+            <circle cx="146" cy="53" r="6" fill="#f7d881" />
+          </svg>
+
+          <h1 class="game-logo">MARIMBA CLEPSYDRA</h1>
+          <p class="game-subtitle">
+            Tune ancient rosewood mallets, modulate water-drip rhythms, and time brass sluice gates
+            to bring sacred amphitheater vessels to harmonic equilibrium.
+          </p>
+        </header>
+
+        <div class="landing-actions-card">
+          <button id="btn-play-primary" class="btn btn--primary btn--lg" type="button">
+            Enter Amphitheater
+          </button>
+          <div class="landing-actions-row">
+            <button id="btn-open-levels" class="btn btn--secondary" type="button">
+              Select Chamber
+            </button>
+            <button id="btn-open-instructions" class="btn btn--secondary" type="button">
+              How to Play
+            </button>
+          </div>
+          <button id="btn-open-settings" class="btn btn--ghost" type="button">
+            Settings &amp; Audio
+          </button>
+        </div>
+
+        <div class="landing-telemetry" aria-label="Player Progress Summary">
+          <div class="telemetry-item">
+            <span class="telemetry-item__label">Best Total Score</span>
+            <span id="telemetry-total-score" class="telemetry-item__value">0</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-item__label">Chambers Cleared</span>
+            <span id="telemetry-chambers" class="telemetry-item__value">0 / 5</span>
+          </div>
+        </div>
+
+        <div class="landing-controls-strip" aria-label="Quick Controls">
+          <span class="control-hint"><kbd class="kbd">A</kbd><kbd class="kbd">D</kbd> or <kbd class="kbd">←</kbd><kbd class="kbd">→</kbd> Mallet Pitch</span>
+          <span class="control-hint"><kbd class="kbd">Space</kbd> Toggle Gate</span>
+          <span class="control-hint"><kbd class="kbd">Esc</kbd> Pause</span>
+          <span class="control-hint"><kbd class="kbd">R</kbd> Restart</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN: SETTINGS -->
+    <section id="screen-settings" class="screen" aria-label="Settings">
+      <div class="arcade-panel settings-panel">
+        <div class="modal-header">
+          <div>
+            <div class="eyebrow">Acoustics &amp; Clockwork Calibration</div>
+            <h2 class="section-title">Settings</h2>
+          </div>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div class="setting-row__info">
+              <span class="setting-row__title">Master Volume</span>
+              <span class="setting-row__desc">Controls marimba synthesis, water drips, and brass gate chimes.</span>
+            </div>
+            <div class="range-control">
+              <input id="setting-volume" type="range" min="0" max="100" value="75" aria-label="Master Volume" />
+              <span id="setting-volume-value" class="range-value">75%</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row__info">
+              <span class="setting-row__title">Marimba &amp; Gate SFX</span>
+              <span class="setting-row__desc">Synthesized percussion notes and sluice mechanism audio.</span>
+            </div>
+            <label class="toggle-switch">
+              <input id="setting-sfx" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row__info">
+              <span class="setting-row__title">Ambient Water Resonance</span>
+              <span class="setting-row__desc">Subtle liquid drip cues while calibrating vessels.</span>
+            </div>
+            <label class="toggle-switch">
+              <input id="setting-ambient" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row__info">
+              <span class="setting-row__title">Harmonic Pitch Guides</span>
+              <span class="setting-row__desc">Display note labels and drip-tempo hints on marimba bars.</span>
+            </div>
+            <label class="toggle-switch">
+              <input id="setting-pitch-guides" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row__info">
+              <span class="setting-row__title">Reduced Motion</span>
+              <span class="setting-row__desc">Disables background gear rotation and screen transition motion.</span>
+            </div>
+            <label class="toggle-switch">
+              <input id="setting-reduced-motion" type="checkbox" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button id="btn-reset-progress" class="btn btn--ghost btn--sm" type="button">
+            Reset Save Data
+          </button>
+          <button id="btn-settings-back" class="btn btn--primary" type="button">
+            Save &amp; Return
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL: INSTRUCTIONS & CONTROLS -->
+    <div id="modal-instructions" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+      <div class="arcade-panel">
+        <div class="modal-header">
+          <div>
+            <div class="eyebrow">Amphitheater Manual</div>
+            <h2 id="instructions-title" class="section-title">How to Play</h2>
+          </div>
+          <button id="btn-close-instructions" class="modal-close-btn" type="button" aria-label="Close instructions">
+            ✕
+          </button>
+        </div>
+
+        <div class="instructions-steps">
+          <article class="instruction-card">
+            <div class="instruction-card__num">01 · Tune Pitch</div>
+            <h3 class="instruction-card__title">Strike the Marimba</h3>
+            <p class="instruction-card__desc">
+              Move the mallet left or right across the six rosewood bars. Higher notes accelerate
+              the overhead clepsydra drip tempo.
+            </p>
+          </article>
+          <article class="instruction-card">
+            <div class="instruction-card__num">02 · Time Gates</div>
+            <h3 class="instruction-card__title">Open Brass Sluices</h3>
+            <p class="instruction-card__desc">
+              Press Spacebar to open or seal the bronze gate valve, letting water cascade into the
+              resonant amphitheater vessel below.
+            </p>
+          </article>
+          <article class="instruction-card">
+            <div class="instruction-card__num">03 · Equilibrium</div>
+            <h3 class="instruction-card__title">Match Target Level</h3>
+            <p class="instruction-card__desc">
+              Close the gate when the shimmering liquid aligns inside the golden tolerance band before
+              the amphitheater sandglass expires.
+            </p>
+          </article>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-row">
+            <span>Adjust Mallet Pitch</span>
+            <span class="control-row__keys">
+              <kbd class="kbd">←</kbd><kbd class="kbd">→</kbd> or <kbd class="kbd">A</kbd><kbd class="kbd">D</kbd>
+            </span>
+          </div>
+          <div class="control-row">
+            <span>Activate / Seal Gate</span>
+            <span class="control-row__keys"><kbd class="kbd">Space</kbd></span>
+          </div>
+          <div class="control-row">
+            <span>Pause Amphitheater</span>
+            <span class="control-row__keys"><kbd class="kbd">Esc</kbd></span>
+          </div>
+          <div class="control-row">
+            <span>Restart Chamber</span>
+            <span class="control-row__keys"><kbd class="kbd">R</kbd></span>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
   <script type="module" src="./js/main.js"></script>
 </body>

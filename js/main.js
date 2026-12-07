@@ -30,15 +30,18 @@ export function initApp() {
     audio,
     onEvent: (eventType, details) => {
       if (eventType === 'complete') {
+        audio.stopMusic();
         progress = StorageService.recordLevelResult(
           details.levelId,
           details.score,
-          details.stars
+          details.stars,
+          engine.timeElapsed
         );
         updateLandingTelemetry();
         loop.setPaused(true);
         stateManager.transition(SCREENS.LEVEL_COMPLETE, details);
       } else if (eventType === 'gameover') {
+        audio.stopMusic();
         loop.setPaused(true);
         stateManager.transition(SCREENS.GAME_OVER, details);
       }
@@ -149,10 +152,16 @@ export function initApp() {
           (sum, entry) => sum + (entry.stars || 0),
           0
         );
+        const totalTime = Object.values(progress.levels).reduce(
+          (sum, entry) => sum + (entry.bestTime || 0),
+          0
+        );
         loop.stop();
         stateManager.transition(SCREENS.FINAL_VICTORY, {
           totalScore: progress.totalScore,
           totalStars,
+          totalTime,
+          levels: progress.levels,
         });
       } else {
         startChamber(nextId);

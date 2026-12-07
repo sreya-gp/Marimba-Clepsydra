@@ -72,19 +72,23 @@ export class StorageService {
     }
   }
 
-  static recordLevelResult(levelId, score, stars) {
+  static recordLevelResult(levelId, score, stars, elapsedSeconds = 0) {
     const progress = this.loadProgress();
     const entry = progress.levels[levelId] || {
       unlocked: true,
       completed: false,
       highScore: 0,
       stars: 0,
+      bestTime: 0,
     };
 
     entry.unlocked = true;
     entry.completed = true;
     entry.highScore = Math.max(entry.highScore, score);
     entry.stars = Math.max(entry.stars, stars);
+    if (elapsedSeconds > 0) {
+      entry.bestTime = entry.bestTime > 0 ? Math.min(entry.bestTime, elapsedSeconds) : elapsedSeconds;
+    }
     progress.levels[levelId] = entry;
 
     const nextId = levelId + 1;

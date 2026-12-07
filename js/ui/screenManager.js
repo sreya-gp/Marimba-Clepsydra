@@ -146,11 +146,20 @@ export class ScreenManager {
     if (scoreEl) scoreEl.textContent = score.toLocaleString();
   }
 
-  _populateFinalVictory({ totalScore = 0, totalStars = 0 }) {
+  _populateFinalVictory({ totalScore = 0, totalStars = 0, totalTime = 0, levels = {} }) {
     const scoreEl = document.getElementById('victory-total-score');
+    const timeEl = document.getElementById('victory-total-time');
     const starsEl = document.getElementById('victory-total-stars');
+    const listEl = document.getElementById('victory-levels-list');
     if (scoreEl) scoreEl.textContent = totalScore.toLocaleString();
+    if (timeEl) timeEl.textContent = `${Math.round(totalTime)}s`;
     if (starsEl) starsEl.textContent = `${totalStars} / ${LEVELS.length * 3} ★`;
+    if (listEl) {
+      listEl.innerHTML = LEVELS.map((lvl) => {
+        const entry = levels[lvl.id] || { highScore: 0, stars: 0 };
+        return `<div class="victory-level-row"><span>${lvl.roman}. ${lvl.name}</span><span>${entry.highScore.toLocaleString()} pts · ${'★'.repeat(entry.stars || 0)}</span></div>`;
+      }).join('');
+    }
   }
 
   updateHud(engine) {

@@ -1,92 +1,207 @@
 import { LEVELS, MARIMBA_BARS } from '../config/constants.js';
+import { WaterSimulation } from './waterSimulation.js';
 
 /**
- * Core Marimba Clepsydra simulation foundation (Phase 1).
- * Handles mallet pitch selection, brass gate actuation, water droplets,
- * vessel fill physics, and harmonic equilibrium evaluation.
+ * Core Marimba Clepsydra simulation engine.
+ * Coordinates dual clepsydra water vessels, dual mallet-pitch siphons,
+ * brass gate matching, scoring, and level win/loss outcomes.
  */
 export class ClepsydraEngine {
   constructor({ audio, onEvent }) {
     this.audio = audio;
     this.onEvent = onEvent;
     this.level = LEVELS[0];
+    this.dripSoundCooldown = [0, 0];
+
+    this.simulation = new WaterSimulation({
+      onOverflow: (vessel) => this._handleOverflow(vessel),
+      onDrip: (vesselIdx, pitchFactor) => {
+        if (this.dripSoundCooldown[vesselIdx] <= 0) {
+          this.audio?.playWaterDrip(pitchFactor, vesselIdx === 0 ? -0.35 : 0.35);
+          this.dripSoundCooldown[vesselIdx] = 0.24;
+        }
+      },
+    });
+
     this.reset(1);
   }
 
   reset(levelId = this.level.id) {
     this.level = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
-    this.selectedBarIndex = 2; // Start at E4 (Steady)
-    this.malletPos = 2;
-    this.malletStrikeTimer = 0;
-    this.barGlows = new Array(MARIMBA_BARS.length).fill(0);
-    this.barGlows[this.selectedBarIndex] = 0.85;
+    this.cycleIndex = 0;
+    this.totalCycles = this.level.cycles ? this.level.cycles.length : 1;
+
+    // Dual mallet states (Left = Vessel 0, Right = Vessel 1)
+    this.malletIndices = [2, 2];
+    this.malletVisualPos = [2, 2];
+    this.malletStrikeTimers = [0, 0];
+    this.barGlows = [
+      new Array(MARIMBA_BARS.length).fill(0),
+      new Array(MARIMBA_BARS.length).fill(0),
+    ];
+    this.barGlows[0][2] = 0.85;
+    this.barGlows[1][2] = 0.85;
+
+    // Backwards-compatible alias
+    this.selectedBarIndex = this.malletIndices[0];
 
     this.gateOpen = false;
-    this.gateAnim = 0; // 0 = sealed, 1 = open
+    this.gateAnim = 0;
+    this.gateCooldownTimer = 0;
+    this.gateFeedback = null; // { type: 'success' | 'error', text: string, timer: number }
+    this.completionDelayTimer = 0;
+
     this.gearAngle = 0;
     this.timeElapsed = 0;
     this.timeRemaining = this.level.timeLimit;
     this.score = 0;
-    this.status = 'playing'; // playing | complete | gameover
+    this.mistakes = 0;
+    this.status = 'playing'; // playing | celebrating | complete | gameover
     this.outcomeReason = '';
 
-    this.dripAccumulator = 0;
-    this.droplets = [];
-    this.ripples = [];
-
-    // Phase 1 foundational vessel setup (single primary vessel or preview multi-vessel)
-    this.activeVesselIndex = 0;
-    this.vessels = this.level.targetLevels.map((target, index) => ({
-      index,
-      level: 0.08,
-      target,
-      tolerance: this.level.tolerance,
-      locked: false,
-      wavePhase: index * 1.4,
-    }));
+    this.simulation.configure(this.level, this.cycleIndex);
   }
 
-  setBar(index) {
+  get vessels() {
+    return this.simulation.vessels;
+  }
+
+  get droplets() {
+    return this.simulation.droplets;
+  }
+
+  get drainDroplets() {
+    return this.simulation.drainDroplets;
+  }
+
+  get ripples() {
+    return this.simulation.ripples;
+  }
+
+  get bubbles() {
+    return this.simulation.bubbles;
+  }
+
+  setBar(index, malletIndex = 0) {
     if (this.status !== 'playing') return;
+    const mIdx = malletIndex === 1 ? 1 : 0;
     const clamped = Math.max(0, Math.min(MARIMBA_BARS.length - 1, index));
-    this.selectedBarIndex = clamped;
-    this.malletStrikeTimer = 0.22;
-    this.barGlows[clamped] = 1.0;
+    this.malletIndices[mIdx] = clamped;
+    this.malletStrikeTimers[mIdx] = 0.24;
+    this.barGlows[mIdx][clamped] = 1.0;
+    this.selectedBarIndex = this.malletIndices[0];
 
     const bar = MARIMBA_BARS[clamped];
     this.audio?.playMarimbaNote(bar.freq);
   }
 
-  stepPitch(delta) {
-    this.setBar(this.selectedBarIndex + delta);
+  stepPitch(delta, malletIndex = 0) {
+    const mIdx = malletIndex === 1 ? 1 : 0;
+    this.setBar(this.malletIndices[mIdx] + delta, mIdx);
   }
 
   toggleGate() {
-    if (this.status !== 'playing') return;
-    this.gateOpen = !this.gateOpen;
-    this.audio?.playGateToggle(this.gateOpen);
+    if (this.status !== 'playing' || this.gateCooldownTimer > 0) return;
 
-    // If sealing the gate while active vessel is inside target tolerance, lock it!
-    if (!this.gateOpen) {
-      this._evaluateActiveVesselLock();
+    const [vLeft, vRight] = this.vessels;
+    const leftOk = vLeft && vLeft.inZone;
+    const rightOk = vRight && vRight.inZone;
+
+    if (leftOk && rightOk) {
+      this._handleGateSuccess(vLeft, vRight);
+    } else {
+      this._handleGateMismatch(leftOk, rightOk);
     }
   }
 
-  _evaluateActiveVesselLock() {
-    const vessel = this.vessels[this.activeVesselIndex];
-    if (!vessel || vessel.locked) return;
+  _handleGateSuccess(vLeft, vRight) {
+    this.gateOpen = true;
+    this.audio?.playGateToggle(true);
 
-    const diff = Math.abs(vessel.level - vessel.target);
-    if (diff <= vessel.tolerance) {
-      vessel.locked = true;
-      const accuracyBonus = Math.round((1 - diff / vessel.tolerance) * 450);
-      const timeBonus = Math.round(this.timeRemaining * 6);
-      this.score += 550 + accuracyBonus + timeBonus;
+    const errLeft = Math.abs(vLeft.level - vLeft.target) / vLeft.tolerance;
+    const errRight = Math.abs(vRight.level - vRight.target) / vRight.tolerance;
+    const avgPrecision = Math.max(0, 1 - (errLeft + errRight) * 0.5);
+    const cyclePoints = 500 + Math.round(avgPrecision * 450) + Math.round(this.timeRemaining * 4);
+    this.score += cyclePoints;
+
+    this.simulation.triggerFlash(0, 'success');
+    this.simulation.triggerFlash(1, 'success');
+
+    if (this.cycleIndex + 1 < this.totalCycles) {
+      this.cycleIndex += 1;
+      this.gateFeedback = {
+        type: 'success',
+        text: `Resonance Matched! +${cyclePoints} pts · Advancing to Cycle ${this.cycleIndex + 1}`,
+        timer: 2.0,
+      };
+      this.gateCooldownTimer = 0.65;
       this.audio?.playMarimbaNote(MARIMBA_BARS[5].freq);
+      this.simulation.configure(this.level, this.cycleIndex);
+      setTimeout(() => {
+        if (this.status === 'playing') this.gateOpen = false;
+      }, 420);
+    } else {
+      this.status = 'celebrating';
+      this.completionDelayTimer = 1.15;
+      this.gateFeedback = {
+        type: 'success',
+        text: `Chamber Harmonized! +${cyclePoints} pts`,
+        timer: 2.5,
+      };
+      this.audio?.playSuccess?.();
+    }
+  }
 
-      // Advance to next vessel if more exist, or finish chamber
-      const nextIndex = this.vessels.findIndex((v) => !v.locked);
-      if (nextIndex === -1) {
+  _handleGateMismatch(leftOk, rightOk) {
+    this.mistakes += 1;
+    this.gateOpen = false;
+    this.gateCooldownTimer = this.level.gateCooldown || 1.0;
+
+    const penalty = this.level.penaltySeconds || 4;
+    this.timeRemaining = Math.max(0, this.timeRemaining - penalty);
+    this.score = Math.max(0, this.score - 80);
+
+    if (!leftOk) this.simulation.triggerFlash(0, 'error');
+    if (!rightOk) this.simulation.triggerFlash(1, 'error');
+
+    const badNames = [];
+    if (!leftOk) badNames.push('Left');
+    if (!rightOk) badNames.push('Right');
+
+    this.gateFeedback = {
+      type: 'error',
+      text: `Gate Jammed! ${badNames.join(' & ')} vessel out of band (-${penalty}s)`,
+      timer: 1.8,
+    };
+
+    this.audio?.playGateToggle(false);
+    this.audio?.playFailure?.();
+  }
+
+  _handleOverflow(vessel) {
+    if (this.status !== 'playing') return;
+    this.status = 'gameover';
+    this.outcomeReason = `${vessel.label} overflowed its bronze rim!`;
+    this.audio?.playFailure?.();
+    this.onEvent?.('gameover', {
+      levelId: this.level.id,
+      score: this.score,
+      reason: this.outcomeReason,
+    });
+  }
+
+  _calculateStars() {
+    if (this.score >= this.level.targetScore * 1.25 && this.mistakes === 0) return 3;
+    if (this.score >= this.level.targetScore * 0.9) return 2;
+    return 1;
+  }
+
+  update(dt) {
+    if (this.status === 'celebrating') {
+      this.gateAnim += (1 - this.gateAnim) * Math.min(1, dt * 10);
+      this.gearAngle += dt * 2.2;
+      this.completionDelayTimer -= dt;
+      if (this.completionDelayTimer <= 0) {
         this.status = 'complete';
         const stars = this._calculateStars();
         this.onEvent?.('complete', {
@@ -95,103 +210,57 @@ export class ClepsydraEngine {
           stars,
           timeRemaining: this.timeRemaining,
         });
-      } else {
-        this.activeVesselIndex = nextIndex;
       }
+      return;
     }
-  }
 
-  _calculateStars() {
-    if (this.score >= this.level.targetScore * 1.25) return 3;
-    if (this.score >= this.level.targetScore * 0.9) return 2;
-    return 1;
-  }
-
-  update(dt) {
     if (this.status !== 'playing') return;
 
     this.timeElapsed += dt;
     this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+    this.gateCooldownTimer = Math.max(0, this.gateCooldownTimer - dt);
+    this.dripSoundCooldown[0] = Math.max(0, this.dripSoundCooldown[0] - dt);
+    this.dripSoundCooldown[1] = Math.max(0, this.dripSoundCooldown[1] - dt);
 
-    // Smooth mallet glide and strike decay
-    this.malletPos += (this.selectedBarIndex - this.malletPos) * Math.min(1, dt * 14);
-    this.malletStrikeTimer = Math.max(0, this.malletStrikeTimer - dt);
-    for (let i = 0; i < this.barGlows.length; i += 1) {
-      this.barGlows[i] = Math.max(0, this.barGlows[i] - dt * 1.8);
+    if (this.gateFeedback) {
+      this.gateFeedback.timer -= dt;
+      if (this.gateFeedback.timer <= 0) {
+        this.gateFeedback = null;
+      }
     }
-    this.barGlows[this.selectedBarIndex] = Math.max(this.barGlows[this.selectedBarIndex], 0.35);
 
-    // Gate animation
+    // Smooth dual mallet glide & strike decay
+    for (let m = 0; m < 2; m += 1) {
+      this.malletVisualPos[m] +=
+        (this.malletIndices[m] - this.malletVisualPos[m]) * Math.min(1, dt * 15);
+      this.malletStrikeTimers[m] = Math.max(0, this.malletStrikeTimers[m] - dt);
+      for (let b = 0; b < MARIMBA_BARS.length; b += 1) {
+        this.barGlows[m][b] = Math.max(0, this.barGlows[m][b] - dt * 1.8);
+      }
+      this.barGlows[m][this.malletIndices[m]] = Math.max(
+        this.barGlows[m][this.malletIndices[m]],
+        0.38
+      );
+    }
+
+    // Gate shutter animation
     const targetGate = this.gateOpen ? 1 : 0;
-    this.gateAnim += (targetGate - this.gateAnim) * Math.min(1, dt * 12);
+    this.gateAnim += (targetGate - this.gateAnim) * Math.min(1, dt * 14);
 
-    const activeBar = MARIMBA_BARS[this.selectedBarIndex];
-    const dripSpeed = activeBar.dripRate * this.level.baseDripMultiplier;
+    // Gear rotation reflects average mechanical tempo
+    const avgRate =
+      (MARIMBA_BARS[this.malletIndices[0]].dripRate +
+        MARIMBA_BARS[this.malletIndices[1]].dripRate) *
+      0.5;
+    this.gearAngle += dt * (0.28 + avgRate * 0.36);
 
-    // Gears rotate faster with pitch & gate opening
-    this.gearAngle += dt * (0.28 + dripSpeed * (this.gateOpen ? 0.55 : 0.14));
+    // Update dual water vessels & siphons
+    this.simulation.update(dt, this.malletIndices, true);
 
-    // Vessel waves
-    for (const v of this.vessels) {
-      v.wavePhase += dt * (2.2 + (this.gateOpen && v.index === this.activeVesselIndex ? 2.4 : 0));
-    }
-
-    // Water dripping when gate is open
-    const activeVessel = this.vessels[this.activeVesselIndex];
-    if (this.gateOpen && activeVessel && !activeVessel.locked) {
-      const interval = 0.38 / dripSpeed;
-      this.dripAccumulator += dt;
-      while (this.dripAccumulator >= interval) {
-        this.dripAccumulator -= interval;
-        this._spawnDroplet(activeVessel);
-      }
-    }
-
-    // Update falling droplets
-    for (let i = this.droplets.length - 1; i >= 0; i -= 1) {
-      const drop = this.droplets[i];
-      drop.vy += 880 * dt;
-      drop.y += drop.vy * dt;
-
-      const surfaceY = drop.surfaceY;
-      if (drop.y >= surfaceY) {
-        activeVessel.level = Math.min(1.0, activeVessel.level + drop.volume);
-        this.ripples.push({
-          x: drop.x,
-          y: surfaceY,
-          radius: 4,
-          alpha: 0.9,
-        });
-        this.droplets.splice(i, 1);
-
-        // Overflow check
-        if (activeVessel.level >= 0.99) {
-          this.status = 'gameover';
-          this.outcomeReason = 'Clepsydra vessel overflowed its bronze rim!';
-          this.onEvent?.('gameover', {
-            levelId: this.level.id,
-            score: this.score,
-            reason: this.outcomeReason,
-          });
-          return;
-        }
-      }
-    }
-
-    // Update surface ripples
-    for (let i = this.ripples.length - 1; i >= 0; i -= 1) {
-      const r = this.ripples[i];
-      r.radius += dt * 42;
-      r.alpha -= dt * 1.9;
-      if (r.alpha <= 0) {
-        this.ripples.splice(i, 1);
-      }
-    }
-
-    // Sandglass timeout check
-    if (this.timeRemaining <= 0) {
+    if (this.status === 'playing' && this.timeRemaining <= 0) {
       this.status = 'gameover';
       this.outcomeReason = 'The amphitheater sandglass ran dry before equilibrium.';
+      this.audio?.playFailure?.();
       this.onEvent?.('gameover', {
         levelId: this.level.id,
         score: this.score,
@@ -200,26 +269,11 @@ export class ClepsydraEngine {
     }
   }
 
-  _spawnDroplet(vessel) {
-    const vesselCount = this.vessels.length;
-    const spacing = 190;
-    const startX = 640 - ((vesselCount - 1) * spacing) / 2;
-    const targetX = startX + vessel.index * spacing;
-
-    const vesselTopY = 268;
-    const vesselHeight = 200;
-    const surfaceY = vesselTopY + vesselHeight * (1 - vessel.level);
-
-    this.droplets.push({
-      x: targetX + (Math.random() - 0.5) * 6,
-      y: 222,
-      vy: 110,
-      surfaceY,
-      volume: 0.024,
-    });
+  getActiveBar(malletIndex = 0) {
+    return MARIMBA_BARS[this.malletIndices[malletIndex] ?? 0];
   }
 
-  getActiveBar() {
-    return MARIMBA_BARS[this.selectedBarIndex];
+  getCycleLabel() {
+    return this.level.cycles?.[this.cycleIndex]?.label || `Cycle ${this.cycleIndex + 1}`;
   }
 }

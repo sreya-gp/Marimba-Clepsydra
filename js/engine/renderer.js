@@ -1,7 +1,9 @@
 import { MARIMBA_BARS } from '../config/constants.js';
+import { VESSEL_GEOMETRY } from '../game/waterSimulation.js';
 
 /**
- * Renders the ancient mechanical amphitheater, gears, vessels, liquid, and marimba.
+ * Renders the ancient mechanical amphitheater, gears, dual siphons,
+ * two animated clepsydra vessels, brass matching gate, and dual marimba banks.
  */
 export class AmphitheaterRenderer {
   constructor(settings) {
@@ -18,14 +20,14 @@ export class AmphitheaterRenderer {
 
     this._drawStageBackdrop(ctx, W, H, engine);
     this._drawInterlockingGears(ctx, engine);
-    this._drawAqueductAndGate(ctx, engine);
+    this._drawDualSiphonsAndGate(ctx, engine);
     this._drawVessels(ctx, engine);
     this._drawDropletsAndRipples(ctx, engine);
-    this._drawMarimba(ctx, engine);
+    this._drawDualMarimbas(ctx, engine);
+    this._drawFeedbackBanner(ctx, engine);
   }
 
   _drawStageBackdrop(ctx, W, H, engine) {
-    // Deep amphitheater gradient sky
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
     bgGrad.addColorStop(0, '#0a1222');
     bgGrad.addColorStop(0.55, '#0f1c32');
@@ -33,7 +35,6 @@ export class AmphitheaterRenderer {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Warm overhead torchlight radial glow
     const torchGlow = ctx.createRadialGradient(640, 120, 20, 640, 240, 560);
     torchGlow.addColorStop(0, 'rgba(247, 216, 129, 0.16)');
     torchGlow.addColorStop(0.55, 'rgba(223, 179, 84, 0.06)');
@@ -41,60 +42,55 @@ export class AmphitheaterRenderer {
     ctx.fillStyle = torchGlow;
     ctx.fillRect(0, 0, W, H);
 
-    // Stone colonnade pillars & arches
     ctx.save();
     ctx.strokeStyle = 'rgba(223, 179, 84, 0.14)';
     ctx.fillStyle = 'rgba(13, 22, 40, 0.65)';
     ctx.lineWidth = 2;
 
-    const pillarPositions = [110, 290, 990, 1170];
-    for (const px of pillarPositions) {
-      ctx.fillRect(px - 22, 70, 44, 460);
-      ctx.strokeRect(px - 22, 70, 44, 460);
-      // Pillar capital
+    for (const px of [90, 230, 1050, 1190]) {
+      ctx.fillRect(px - 20, 66, 40, 444);
+      ctx.strokeRect(px - 20, 66, 40, 444);
       ctx.fillStyle = 'rgba(146, 96, 41, 0.25)';
-      ctx.fillRect(px - 30, 62, 60, 14);
+      ctx.fillRect(px - 28, 58, 56, 14);
       ctx.fillStyle = 'rgba(13, 22, 40, 0.65)';
     }
 
-    // Vaulted amphitheater arch behind vessels
     ctx.beginPath();
-    ctx.arc(640, 350, 340, Math.PI, 0);
-    ctx.strokeStyle = 'rgba(223, 179, 84, 0.22)';
+    ctx.arc(640, 340, 355, Math.PI, 0);
+    ctx.strokeStyle = 'rgba(223, 179, 84, 0.2)';
     ctx.lineWidth = 3;
     ctx.stroke();
 
     // Stone dais floor
-    const floorGrad = ctx.createLinearGradient(0, 495, 0, H);
+    const floorGrad = ctx.createLinearGradient(0, 488, 0, H);
     floorGrad.addColorStop(0, '#23140c');
     floorGrad.addColorStop(1, '#110905');
     ctx.fillStyle = floorGrad;
-    ctx.fillRect(0, 495, W, H - 495);
+    ctx.fillRect(0, 488, W, H - 488);
 
     ctx.strokeStyle = 'rgba(223, 179, 84, 0.35)';
     ctx.beginPath();
-    ctx.moveTo(0, 495);
-    ctx.lineTo(W, 495);
+    ctx.moveTo(0, 488);
+    ctx.lineTo(W, 488);
     ctx.stroke();
 
-    // Subtle chamber watermark
-    ctx.fillStyle = 'rgba(247, 216, 129, 0.08)';
-    ctx.font = '700 14px "JetBrains Mono", monospace';
+    ctx.fillStyle = 'rgba(247, 216, 129, 0.48)';
+    ctx.font = '700 13px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `CHAMBER ${engine.level.roman} · ${engine.level.amphitheater.toUpperCase()}`,
+      `CHAMBER ${engine.level.roman} · ${engine.level.name.toUpperCase()} · ${engine.getCycleLabel().toUpperCase()}`,
       640,
-      54
+      36
     );
     ctx.restore();
   }
 
   _drawInterlockingGears(ctx, engine) {
     const angle = this.settings.reducedMotion ? 0 : engine.gearAngle;
-    this._drawGear(ctx, 220, 250, 74, 14, angle, 'rgba(184, 126, 60, 0.34)');
-    this._drawGear(ctx, 326, 305, 48, 10, -angle * 1.4, 'rgba(223, 179, 84, 0.28)');
-    this._drawGear(ctx, 1060, 250, 74, 14, -angle, 'rgba(184, 126, 60, 0.34)');
-    this._drawGear(ctx, 954, 305, 48, 10, angle * 1.4, 'rgba(223, 179, 84, 0.28)');
+    this._drawGear(ctx, 175, 250, 64, 12, angle, 'rgba(184, 126, 60, 0.32)');
+    this._drawGear(ctx, 266, 305, 42, 10, -angle * 1.4, 'rgba(223, 179, 84, 0.25)');
+    this._drawGear(ctx, 1105, 250, 64, 12, -angle, 'rgba(184, 126, 60, 0.32)');
+    this._drawGear(ctx, 1014, 305, 42, 10, angle * 1.4, 'rgba(223, 179, 84, 0.25)');
   }
 
   _drawGear(ctx, cx, cy, radius, teeth, angle, strokeColor) {
@@ -106,7 +102,7 @@ export class AmphitheaterRenderer {
     ctx.lineWidth = 3;
 
     ctx.beginPath();
-    const outerR = radius + 10;
+    const outerR = radius + 9;
     const innerR = radius - 3;
     for (let i = 0; i < teeth; i += 1) {
       const a0 = (i / teeth) * Math.PI * 2;
@@ -123,7 +119,6 @@ export class AmphitheaterRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Inner hub & spokes
     ctx.beginPath();
     ctx.arc(0, 0, radius * 0.62, 0, Math.PI * 2);
     ctx.stroke();
@@ -137,158 +132,256 @@ export class AmphitheaterRenderer {
     }
 
     ctx.beginPath();
-    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
     ctx.fillStyle = strokeColor;
     ctx.fill();
     ctx.restore();
   }
 
-  _drawAqueductAndGate(ctx, engine) {
+  _drawDualSiphonsAndGate(ctx, engine) {
     ctx.save();
-    // Overhead bronze aqueduct pipe
-    const pipeGrad = ctx.createLinearGradient(0, 96, 0, 142);
+    // Overhead bronze aqueduct beam
+    const pipeGrad = ctx.createLinearGradient(0, 74, 0, 114);
     pipeGrad.addColorStop(0, '#b87e3c');
     pipeGrad.addColorStop(0.5, '#f1ca6c');
     pipeGrad.addColorStop(1, '#5c3a1a');
 
     ctx.fillStyle = pipeGrad;
-    ctx.fillRect(360, 106, 560, 26);
+    ctx.fillRect(310, 82, 660, 24);
     ctx.strokeStyle = 'rgba(255, 232, 168, 0.45)';
-    ctx.strokeRect(360, 106, 560, 26);
+    ctx.strokeRect(310, 82, 660, 24);
 
-    // Central brass gate housing
-    const activeVessel = engine.vessels[engine.activeVesselIndex] || engine.vessels[0];
-    const spacing = 190;
-    const startX = 640 - ((engine.vessels.length - 1) * spacing) / 2;
-    const gateX = startX + activeVessel.index * spacing;
+    // Two siphon elbows and nozzles feeding Vessels 0 & 1
+    engine.vessels.forEach((vessel, idx) => {
+      const bar = engine.getActiveBar(idx);
+      const sx = vessel.cx;
 
-    ctx.fillStyle = '#2d1a0f';
-    ctx.strokeStyle = '#dfb354';
-    ctx.lineWidth = 2.5;
+      // Siphon vertical brass collar & nozzle
+      ctx.fillStyle = '#3b2214';
+      ctx.strokeStyle = '#dfb354';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(sx - 34, 106, 68, 52, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Nozzle tip
+      ctx.fillStyle = '#c48a34';
+      ctx.beginPath();
+      ctx.moveTo(sx - 12, 158);
+      ctx.lineTo(sx + 12, 158);
+      ctx.lineTo(sx + 6, VESSEL_GEOMETRY.nozzleY + 4);
+      ctx.lineTo(sx - 6, VESSEL_GEOMETRY.nozzleY + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Siphon telemetry label inside collar
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#5ce1ff';
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(`${bar.note} · ${bar.dripRate.toFixed(2)}x`, sx, 128);
+
+      ctx.fillStyle = '#cbb999';
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      const net = vessel.netFlowRate;
+      const netText = `${net >= 0 ? '+' : ''}${(net * 100).toFixed(1)}%/s`;
+      ctx.fillText(netText, sx, 146);
+    });
+
+    // Central Matching Brass Gate Console
+    const bothAligned =
+      engine.vessels.length === 2 && engine.vessels[0].inZone && engine.vessels[1].inZone;
+    const gx = 640;
+    const gy = 308;
+
+    // Horizontal brass bridge connecting both vessels to the central gate
+    ctx.strokeStyle = bothAligned ? '#4ade80' : 'rgba(223, 179, 84, 0.4)';
+    ctx.lineWidth = bothAligned ? 4 : 2.5;
     ctx.beginPath();
-    ctx.roundRect(gateX - 54, 132, 108, 72, 10);
+    ctx.moveTo(VESSEL_GEOMETRY.centersX[0] + 74, gy);
+    ctx.lineTo(gx - 68, gy);
+    ctx.moveTo(gx + 68, gy);
+    ctx.lineTo(VESSEL_GEOMETRY.centersX[1] - 74, gy);
+    ctx.stroke();
+
+    // Central Gate Housing
+    ctx.fillStyle = '#24140b';
+    ctx.strokeStyle =
+      engine.gateCooldownTimer > 0
+        ? '#f87171'
+        : bothAligned
+          ? '#4ade80'
+          : '#dfb354';
+    ctx.lineWidth = bothAligned ? 3.5 : 2.5;
+    ctx.beginPath();
+    ctx.roundRect(gx - 68, gy - 46, 136, 92, 14);
     ctx.fill();
     ctx.stroke();
 
-    // Gate sluice shutters (parting open based on gateAnim)
+    // Gate shutters parting animation
     const aperture = engine.gateAnim * 24;
     ctx.fillStyle = engine.gateOpen ? '#5ce1ff' : '#926029';
-    ctx.fillRect(gateX - 28 - aperture * 0.5, 198, 26, 12);
-    ctx.fillRect(gateX + 2 + aperture * 0.5, 198, 26, 12);
+    ctx.fillRect(gx - 32 - aperture * 0.5, gy - 12, 30, 14);
+    ctx.fillRect(gx + 2 + aperture * 0.5, gy - 12, 30, 14);
 
-    // Gate status indicator light & label
-    ctx.fillStyle = engine.gateOpen ? '#5ce1ff' : '#dfb354';
-    ctx.beginPath();
-    ctx.arc(gateX, 158, 8, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.font = '700 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
+    ctx.fillStyle = bothAligned ? '#4ade80' : '#f7d881';
+    ctx.font = '700 12px "Cinzel", serif';
+    ctx.fillText(
+      engine.gateOpen ? 'GATE OPEN' : bothAligned ? 'MATCH READY!' : 'BRASS GATE',
+      gx,
+      gy - 22
+    );
+
     ctx.fillStyle = '#f6eedc';
-    ctx.fillText(engine.gateOpen ? 'GATE OPEN [SPACE]' : 'GATE SEALED [SPACE]', gateX, 184);
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(
+      engine.gateCooldownTimer > 0 ? 'RESETTING...' : '[SPACE] ACTIVATE',
+      gx,
+      gy + 26
+    );
+
     ctx.restore();
   }
 
   _drawVessels(ctx, engine) {
-    const count = engine.vessels.length;
-    const spacing = 190;
-    const startX = 640 - ((count - 1) * spacing) / 2;
-    const vesselW = 112;
-    const vesselH = 200;
-    const topY = 268;
+    const { topY, width: vesselW, height: vesselH } = VESSEL_GEOMETRY;
 
-    engine.vessels.forEach((vessel, idx) => {
-      const cx = startX + idx * spacing;
+    engine.vessels.forEach((vessel) => {
+      const cx = vessel.cx;
       const leftX = cx - vesselW / 2;
-      const isActive = idx === engine.activeVesselIndex;
-      const inZone = Math.abs(vessel.level - vessel.target) <= vessel.tolerance;
+      const inZone = vessel.inZone;
 
       ctx.save();
 
-      // Vessel shadow & pedestal
-      ctx.fillStyle = '#3d2212';
-      ctx.strokeStyle = isActive ? '#f7d881' : 'rgba(223, 179, 84, 0.45)';
-      ctx.lineWidth = isActive ? 2.5 : 1.5;
+      // Catch basin underneath bottom clepsydra drain
+      ctx.fillStyle = '#180f09';
+      ctx.strokeStyle = 'rgba(223, 179, 84, 0.35)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(leftX - 10, topY + vesselH, vesselW + 20, 18, 6);
+      ctx.roundRect(cx - 34, VESSEL_GEOMETRY.drainBasinY, 68, 12, 4);
       ctx.fill();
       ctx.stroke();
 
-      // Glass chamber interior
-      ctx.fillStyle = 'rgba(7, 15, 29, 0.82)';
+      // Pedestal & drain spout
+      ctx.fillStyle = '#3d2212';
+      ctx.strokeStyle = inZone ? '#4ade80' : 'rgba(223, 179, 84, 0.55)';
+      ctx.lineWidth = inZone ? 2.5 : 1.8;
       ctx.beginPath();
-      ctx.roundRect(leftX, topY, vesselW, vesselH, 10);
+      ctx.roundRect(leftX - 10, topY + vesselH, vesselW + 20, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#926029';
+      ctx.fillRect(cx - 5, topY + vesselH + 16, 10, 8);
+
+      // Glass interior
+      ctx.fillStyle = 'rgba(7, 15, 29, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(leftX, topY, vesselW, vesselH, 12);
       ctx.fill();
 
-      // Target tolerance band
+      // Target tolerance zone band
       const tolHeight = vessel.tolerance * 2 * vesselH;
       const targetY = topY + vesselH * (1 - vessel.target);
-      ctx.fillStyle = inZone ? 'rgba(74, 222, 128, 0.22)' : 'rgba(247, 216, 129, 0.14)';
+      ctx.fillStyle = inZone ? 'rgba(74, 222, 128, 0.24)' : 'rgba(247, 216, 129, 0.14)';
       ctx.fillRect(leftX + 3, targetY - tolHeight / 2, vesselW - 6, tolHeight);
 
-      // Clip liquid inside vessel
+      // Clip liquid & bubbles inside vessel
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(leftX + 3, topY + 3, vesselW - 6, vesselH - 6, 8);
+      ctx.roundRect(leftX + 3, topY + 3, vesselW - 6, vesselH - 6, 10);
       ctx.clip();
 
-      const liquidTopY = topY + vesselH * (1 - vessel.level);
+      const liquidTopY = topY + vesselH * (1 - vessel.displayLevel);
       const liqGrad = ctx.createLinearGradient(0, liquidTopY, 0, topY + vesselH);
       liqGrad.addColorStop(0, inZone ? '#7ef3d0' : '#5ce1ff');
-      liqGrad.addColorStop(1, '#0e4f6e');
+      liqGrad.addColorStop(0.45, inZone ? '#1ea896' : '#1c8ab8');
+      liqGrad.addColorStop(1, '#093954');
 
       ctx.fillStyle = liqGrad;
       ctx.beginPath();
       ctx.moveTo(leftX, topY + vesselH);
       for (let x = 0; x <= vesselW; x += 8) {
-        const wave = Math.sin(vessel.wavePhase + x * 0.08) * 2.5;
+        const wave = Math.sin(vessel.wavePhase + x * 0.075) * vessel.waveAmp;
         ctx.lineTo(leftX + x, liquidTopY + wave);
       }
       ctx.lineTo(leftX + vesselW, topY + vesselH);
       ctx.closePath();
       ctx.fill();
 
+      // Secondary caustic shimmer wave
+      ctx.fillStyle = 'rgba(194, 244, 255, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(leftX, topY + vesselH);
+      for (let x = 0; x <= vesselW; x += 8) {
+        const wave = Math.cos(vessel.wavePhase * 0.8 + x * 0.09) * (vessel.waveAmp * 0.8);
+        ctx.lineTo(leftX + x, liquidTopY + 12 + wave);
+      }
+      ctx.lineTo(leftX + vesselW, topY + vesselH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rising micro-bubbles
+      for (const b of engine.bubbles) {
+        if (b.vesselIndex !== vessel.index) continue;
+        const bx = cx + b.xOffset + Math.sin(b.wobble) * 3;
+        const by = topY + vesselH * (1 - b.yNorm);
+        if (by > liquidTopY + 6) {
+          ctx.fillStyle = 'rgba(220, 251, 255, 0.42)';
+          ctx.beginPath();
+          ctx.arc(bx, by, b.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       // Meniscus highlight
-      ctx.strokeStyle = 'rgba(225, 251, 255, 0.8)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(232, 252, 255, 0.9)';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       for (let x = 0; x <= vesselW; x += 8) {
-        const wave = Math.sin(vessel.wavePhase + x * 0.08) * 2.5;
+        const wave = Math.sin(vessel.wavePhase + x * 0.075) * vessel.waveAmp;
         if (x === 0) ctx.moveTo(leftX + x, liquidTopY + wave);
         else ctx.lineTo(leftX + x, liquidTopY + wave);
       }
       ctx.stroke();
       ctx.restore();
 
-      // Glass outline & golden target watermark line
-      ctx.strokeStyle = vessel.locked
-        ? '#4ade80'
-        : isActive
-          ? '#f7d881'
-          : 'rgba(223, 179, 84, 0.42)';
-      ctx.lineWidth = isActive ? 3 : 2;
+      // Flash feedback border on match or mismatch
+      let borderColor = inZone ? '#4ade80' : 'rgba(223, 179, 84, 0.55)';
+      if (vessel.flashTimer > 0) {
+        borderColor = vessel.flashType === 'error' ? '#f87171' : '#4ade80';
+      }
+
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = inZone || vessel.flashTimer > 0 ? 3.2 : 2;
       ctx.beginPath();
-      ctx.roundRect(leftX, topY, vesselW, vesselH, 10);
+      ctx.roundRect(leftX, topY, vesselW, vesselH, 12);
       ctx.stroke();
 
-      // Target level indicator line
+      // Golden target level line + side brackets
       ctx.strokeStyle = '#f7d881';
       ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
+      ctx.setLineDash([7, 4]);
       ctx.beginPath();
-      ctx.moveTo(leftX - 8, targetY);
-      ctx.lineTo(leftX + vesselW + 8, targetY);
+      ctx.moveTo(leftX - 10, targetY);
+      ctx.lineTo(leftX + vesselW + 10, targetY);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Percentage readout
-      ctx.font = '700 13px "JetBrains Mono", monospace';
+      // Vessel gauge text
       ctx.textAlign = 'center';
       ctx.fillStyle = inZone ? '#4ade80' : '#f6eedc';
+      ctx.font = '700 15px "JetBrains Mono", monospace';
       ctx.fillText(`${Math.round(vessel.level * 100)}%`, cx, topY - 12);
-      ctx.fillStyle = '#dfb354';
-      ctx.font = '600 11px "JetBrains Mono", monospace';
-      ctx.fillText(`TARGET ${Math.round(vessel.target * 100)}%`, cx, topY + vesselH + 36);
+
+      ctx.fillStyle = '#f7d881';
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(
+        `${vessel.label.toUpperCase()} · TARGET ${Math.round(vessel.target * 100)}%`,
+        cx,
+        topY + vesselH + 34
+      );
 
       ctx.restore();
     });
@@ -299,9 +392,16 @@ export class AmphitheaterRenderer {
     for (const drop of engine.droplets) {
       ctx.fillStyle = '#7ae7ff';
       ctx.beginPath();
-      ctx.moveTo(drop.x, drop.y - 8);
-      ctx.quadraticCurveTo(drop.x + 6, drop.y + 2, drop.x, drop.y + 7);
-      ctx.quadraticCurveTo(drop.x - 6, drop.y + 2, drop.x, drop.y - 8);
+      ctx.moveTo(drop.x, drop.y - drop.radius * 1.7);
+      ctx.quadraticCurveTo(drop.x + drop.radius, drop.y + 2, drop.x, drop.y + drop.radius * 1.3);
+      ctx.quadraticCurveTo(drop.x - drop.radius, drop.y + 2, drop.x, drop.y - drop.radius * 1.7);
+      ctx.fill();
+    }
+
+    for (const d of engine.drainDroplets) {
+      ctx.fillStyle = 'rgba(92, 225, 255, 0.72)';
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -315,95 +415,120 @@ export class AmphitheaterRenderer {
     ctx.restore();
   }
 
-  _drawMarimba(ctx, engine) {
-    const startX = 250;
-    const totalW = 780;
-    const barSlot = totalW / MARIMBA_BARS.length;
-    const baseY = 542;
+  _drawDualMarimbas(ctx, engine) {
+    const banks = [
+      { malletIndex: 0, startX: 110, width: 470, label: 'LEFT MALLET [A / D]' },
+      { malletIndex: 1, startX: 700, width: 470, label: 'RIGHT MALLET [← / →]' },
+    ];
+    const baseY = 548;
 
-    ctx.save();
-    // Wooden & bronze marimba chassis rail
-    ctx.fillStyle = '#2a170e';
-    ctx.strokeStyle = 'rgba(223, 179, 84, 0.45)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(startX - 24, baseY - 14, totalW + 48, 126, 14);
-    ctx.fill();
-    ctx.stroke();
+    banks.forEach((bank) => {
+      const barSlot = bank.width / MARIMBA_BARS.length;
+      const selectedIdx = engine.malletIndices[bank.malletIndex];
 
-    MARIMBA_BARS.forEach((bar, idx) => {
-      const bx = startX + idx * barSlot + 10;
-      const bw = barSlot - 20;
-      // Graduated marimba bar lengths (lower notes slightly taller)
-      const bh = 96 - idx * 7;
-      const by = baseY + (96 - bh) * 0.5;
-      const isSelected = idx === engine.selectedBarIndex;
-      const glow = engine.barGlows[idx] || 0;
-
-      // Resonator tube behind bar
-      ctx.fillStyle = '#5c3a1a';
-      ctx.fillRect(bx + bw * 0.25, by + bh - 6, bw * 0.5, 22);
-
-      // Rosewood bar gradient
-      const barGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
-      barGrad.addColorStop(0, isSelected ? '#8d4d2c' : '#623520');
-      barGrad.addColorStop(1, '#2a170e');
-      ctx.fillStyle = barGrad;
-
-      if (glow > 0.05) {
-        ctx.shadowColor = 'rgba(247, 216, 129, 0.7)';
-        ctx.shadowBlur = 18 * glow;
-      }
-
+      ctx.save();
+      ctx.fillStyle = '#2a170e';
+      ctx.strokeStyle = 'rgba(223, 179, 84, 0.45)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(bx, by, bw, bh, 8);
+      ctx.roundRect(bank.startX - 16, baseY - 12, bank.width + 32, 118, 12);
       ctx.fill();
-      ctx.shadowBlur = 0;
-
-      ctx.strokeStyle = isSelected ? '#f7d881' : 'rgba(223, 179, 84, 0.35)';
-      ctx.lineWidth = isSelected ? 2.8 : 1.5;
       ctx.stroke();
 
-      // Brass mounting pins
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#dfb354';
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(bank.label, bank.startX + bank.width / 2, baseY + 122);
+
+      MARIMBA_BARS.forEach((bar, idx) => {
+        const bx = bank.startX + idx * barSlot + 6;
+        const bw = barSlot - 12;
+        const bh = 88 - idx * 6;
+        const by = baseY + (88 - bh) * 0.5;
+        const isSelected = idx === selectedIdx;
+        const glow = engine.barGlows[bank.malletIndex][idx] || 0;
+
+        ctx.fillStyle = '#5c3a1a';
+        ctx.fillRect(bx + bw * 0.25, by + bh - 6, bw * 0.5, 18);
+
+        const barGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+        barGrad.addColorStop(0, isSelected ? '#8d4d2c' : '#623520');
+        barGrad.addColorStop(1, '#2a170e');
+        ctx.fillStyle = barGrad;
+
+        if (glow > 0.05) {
+          ctx.shadowColor = 'rgba(247, 216, 129, 0.75)';
+          ctx.shadowBlur = 16 * glow;
+        }
+
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 7);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.strokeStyle = isSelected ? '#f7d881' : 'rgba(223, 179, 84, 0.35)';
+        ctx.lineWidth = isSelected ? 2.6 : 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#dfb354';
+        ctx.beginPath();
+        ctx.arc(bx + bw / 2, by + 9, 2.5, 0, Math.PI * 2);
+        ctx.arc(bx + bw / 2, by + bh - 9, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (this.settings.showPitchGuides) {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = isSelected ? '#fff5d6' : '#cbb999';
+          ctx.font = '700 13px "Cinzel", serif';
+          ctx.fillText(bar.note, bx + bw / 2, by + bh * 0.48);
+
+          ctx.fillStyle = isSelected ? '#5ce1ff' : '#8b7e6a';
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillText(`${bar.dripRate.toFixed(1)}x`, bx + bw / 2, by + bh * 0.72);
+        }
+      });
+
+      // Mallet hovering & striking over selected bar
+      const malletCx = bank.startX + (engine.malletVisualPos[bank.malletIndex] + 0.5) * barSlot;
+      const strikeDip = Math.sin((engine.malletStrikeTimers[bank.malletIndex] / 0.24) * Math.PI) * 18;
+      const malletHeadY = baseY - 18 + strikeDip;
+
+      ctx.strokeStyle = '#dfb354';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(bx + bw / 2, by + 10, 3, 0, Math.PI * 2);
-      ctx.arc(bx + bw / 2, by + bh - 10, 3, 0, Math.PI * 2);
+      ctx.moveTo(malletCx, malletHeadY);
+      ctx.lineTo(malletCx + 28, malletHeadY - 38);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f7d881';
+      ctx.beginPath();
+      ctx.arc(malletCx, malletHeadY, 8.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#6b4218';
+      ctx.lineWidth = 2;
+      ctx.stroke();
 
-      if (this.settings.showPitchGuides) {
-        ctx.textAlign = 'center';
-        ctx.fillStyle = isSelected ? '#fff5d6' : '#cbb999';
-        ctx.font = '700 15px "Cinzel", serif';
-        ctx.fillText(bar.note, bx + bw / 2, by + bh * 0.48);
-
-        ctx.fillStyle = isSelected ? '#5ce1ff' : '#8b7e6a';
-        ctx.font = '600 11px "JetBrains Mono", monospace';
-        ctx.fillText(`${bar.dripRate.toFixed(2)}x`, bx + bw / 2, by + bh * 0.7);
-      }
+      ctx.restore();
     });
+  }
 
-    // Animated Mallet hovering over selected bar
-    const malletCx = startX + (engine.malletPos + 0.5) * barSlot;
-    const strikeDip = Math.sin((engine.malletStrikeTimer / 0.22) * Math.PI) * 18;
-    const malletHeadY = baseY - 22 + strikeDip;
-
-    ctx.strokeStyle = '#dfb354';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(malletCx, malletHeadY);
-    ctx.lineTo(malletCx + 38, malletHeadY - 46);
-    ctx.stroke();
-
-    ctx.fillStyle = '#f7d881';
-    ctx.beginPath();
-    ctx.arc(malletCx, malletHeadY, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#6b4218';
+  _drawFeedbackBanner(ctx, engine) {
+    if (!engine.gateFeedback) return;
+    const isSuccess = engine.gateFeedback.type === 'success';
+    ctx.save();
+    ctx.fillStyle = isSuccess ? 'rgba(16, 62, 42, 0.92)' : 'rgba(76, 22, 24, 0.92)';
+    ctx.strokeStyle = isSuccess ? '#4ade80' : '#f87171';
     ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(380, 50, 520, 36, 999);
+    ctx.fill();
     ctx.stroke();
 
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isSuccess ? '#bbf7d0' : '#fecaca';
+    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.fillText(engine.gateFeedback.text, 640, 73);
     ctx.restore();
   }
 }

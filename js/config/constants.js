@@ -3,7 +3,7 @@
  */
 
 export const GAME_TITLE = 'MARIMBA CLEPSYDRA';
-export const GAME_VERSION = '0.4.0-phase4';
+export const GAME_VERSION = '1.0.0';
 
 export const TIDE_STATES = Object.freeze({
   EBB: 'EBB',
@@ -275,26 +275,77 @@ export const LEVELS = Object.freeze([
   {
     id: 5,
     roman: 'V',
-    name: 'Grand Amphitheater of Clepsydra',
+    name: 'Grand Amphitheater',
     amphitheater: 'Sanctum of Eternal Tempo',
     difficulty: 5,
     difficultyLabel: 'Virtuoso',
-    vessels: 3,
-    targetDescription: 'Master polyrhythmic water gates under ancient acoustic resonance.',
+    vessels: 2,
+    targetDescription:
+      'Master every mechanic—rapid ebb/flood reversals, off-beat dampeners, and escapement gates—across four escalating cycles.',
     targetScore: 4500,
     timeLimit: 105,
     hasCountdown: true,
     penaltySeconds: 8,
     gateCooldown: 1.4,
-    baseDripMultiplier: 1.6,
-    targetLevels: [0.38, 0.64, 0.88],
-    cycles: [{ targets: [0.38, 0.88], initial: [0.12, 0.18], label: 'Cycle I' }],
+    baseDripMultiplier: 1.55,
+    targetLevels: [0.32, 0.88],
+    cycles: [
+      { targets: [0.36, 0.82], initial: [0.22, 0.28], label: 'Cycle I · Overture' },
+      { targets: [0.84, 0.34], initial: [0.26, 0.68], label: 'Cycle II · Cross-Current' },
+      { targets: [0.3, 0.86], initial: [0.6, 0.22], label: 'Cycle III · Discordant Surge' },
+      { targets: [0.76, 0.42], initial: [0.2, 0.72], label: 'Cycle IV · Grand Finale' },
+    ],
     systems: [
-      { id: 'left', name: 'Left Siphon', inflowMultiplier: 1.45, outflowRate: 0.06 },
-      { id: 'right', name: 'Right Siphon', inflowMultiplier: 0.95, outflowRate: 0.038 },
+      {
+        id: 'left',
+        name: 'Sanctum High Siphon',
+        inflowMultiplier: 1.5,
+        outflowRate: 0.066,
+      },
+      {
+        id: 'right',
+        name: 'Eternal Deep Siphon',
+        inflowMultiplier: 1.22,
+        outflowRate: 0.052,
+      },
     ],
     tolerance: 0.045,
     accentColor: '#f7d881',
     showTutorial: false,
+    gateEscapement: {
+      cycleDuration: 3.0,
+      openDuration: 1.75,
+    },
+    tideReversal: {
+      interval: 6.2,
+      initialState: 'EBB',
+      floodSurgeRate: 0.088,
+    },
+    acousticDampeners: [
+      {
+        id: 'dampener-left-a',
+        malletIndex: 0,
+        minX: 110,
+        maxX: 580,
+        radius: 66,
+        speed: 1.15,
+        cycleDuration: 4.0,
+        activeDuration: 1.45,
+        warningDuration: 0.85,
+        phaseOffset: 0.0,
+      },
+      {
+        id: 'dampener-right-a',
+        malletIndex: 1,
+        minX: 700,
+        maxX: 1170,
+        radius: 66,
+        speed: 1.32,
+        cycleDuration: 4.0,
+        activeDuration: 1.45,
+        warningDuration: 0.85,
+        phaseOffset: 2.0,
+      },
+    ],
   },
 ]);

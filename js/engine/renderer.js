@@ -77,6 +77,17 @@ export class AmphitheaterRenderer {
     ctx.lineTo(W, 488);
     ctx.stroke();
 
+    if (engine.level.id === 5) {
+      // Grand Amphitheater golden crown arch & dramatic lighting
+      ctx.save();
+      const grandGlow = ctx.createRadialGradient(640, 280, 40, 640, 280, 420);
+      grandGlow.addColorStop(0, 'rgba(247, 216, 129, 0.14)');
+      grandGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grandGlow;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
     ctx.fillStyle = 'rgba(247, 216, 129, 0.48)';
     ctx.font = '700 13px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';

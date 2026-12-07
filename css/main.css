@@ -1,0 +1,16 @@
+/* Base layout & amphitheater backdrop - populated in subsequent commits */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-abyss);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+}

@@ -1,0 +1,62 @@
+/* ==========================================================================
+   Marimba Clepsydra - Design System Tokens
+   Theme: Ancient Mechanical Amphitheater, Brass, Bronze, Rosewood & Water
+   ========================================================================== */
+
+:root {
+  /* Color Palette */
+  --bg-abyss: #070b14;
+  --bg-navy-deep: #0b1220;
+  --bg-navy: #111c30;
+  --bg-navy-elevated: #17253e;
+
+  --wood-ebony: #180e08;
+  --wood-dark: #2a170e;
+  --wood-rosewood: #442416;
+  --wood-warm: #623520;
+
+  --bronze-dark: #5c3a1a;
+  --bronze: #926029;
+  --bronze-light: #b87e3c;
+
+  --gold-dim: #a88332;
+  --gold: #dfb354;
+  --gold-bright: #f7d881;
+
+  --water-deep: #0e4f6e;
+  --water-mid: #1c8ab8;
+  --water-bright: #5ce1ff;
+  --water-foam: #c2f4ff;
+
+  --text-primary: #f6eedc;
+  --text-secondary: #cbb999;
+  --text-muted: #8b7e6a;
+
+  --status-success: #4ade80;
+  --status-warning: #fbbf24;
+  --status-danger: #f87171;
+
+  /* Typography */
+  --font-display: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-ui: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+  /* Borders & Glows */
+  --border-bronze: 1px solid rgba(223, 179, 84, 0.28);
+  --border-gold: 1px solid rgba(247, 216, 129, 0.55);
+  --shadow-panel: 0 24px 60px rgba(3, 6, 14, 0.72), inset 0 1px 0 rgba(247, 216, 129, 0.16);
+  --shadow-glow-gold: 0 0 24px rgba(223, 179, 84, 0.28);
+  --shadow-glow-water: 0 0 20px rgba(92, 225, 255, 0.28);
+
+  /* Spacing & Radii */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  /* Motion */
+  --ease-arcade: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms var(--ease-arcade);
+  --transition-med: 280ms var(--ease-arcade);
+  --transition-slow: 450ms var(--ease-arcade);
+}

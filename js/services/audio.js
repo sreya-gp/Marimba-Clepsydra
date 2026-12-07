@@ -1,5 +1,6 @@
 /**
- * Procedural Web Audio synthesizer for marimba strikes, water drips, and brass gates.
+ * Procedural Web Audio synthesizer for marimba strikes, water drips, brass gates,
+ * and harmonic success/failure cues.
  */
 export class AudioService {
   constructor(settings) {
@@ -24,7 +25,18 @@ export class AudioService {
     return this.ctx;
   }
 
-  playMarimbaNote(freq = 329.63) {
+  _connectOutput(ctx, node, pan = 0) {
+    if (typeof ctx.createStereoPanner === 'function' && pan !== 0) {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      node.connect(panner);
+      panner.connect(ctx.destination);
+    } else {
+      node.connect(ctx.destination);
+    }
+  }
+
+  playMarimbaNote(freq = 329.63, pan = 0) {
     const ctx = this._ensureContext();
     if (!ctx) return;
 
@@ -32,18 +44,16 @@ export class AudioService {
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.001, now);
     masterGain.gain.exponentialRampToValueAtTime(
-      Math.max(0.01, 0.26 * this.settings.masterVolume),
+      Math.max(0.01, 0.25 * this.settings.masterVolume),
       now + 0.012
     );
     masterGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
-    masterGain.connect(ctx.destination);
+    this._connectOutput(ctx, masterGain, pan);
 
-    // Fundamental wooden bar resonance
     const osc1 = ctx.createOscillator();
     osc1.type = 'sine';
     osc1.frequency.setValueAtTime(freq, now);
 
-    // Characteristic marimba 4x overtone transient
     const osc2 = ctx.createOscillator();
     const overtoneGain = ctx.createGain();
     osc2.type = 'triangle';
@@ -61,7 +71,8 @@ export class AudioService {
     osc2.stop(now + 0.12);
   }
 
-  playWaterDrip(pitchFactor = 1.0) {
+  playWaterDrip(pitchFactor = 1.0, pan = 0) {
+    if (!this.settings.ambientEnabled) return;
     const ctx = this._ensureContext();
     if (!ctx) return;
 
@@ -69,19 +80,19 @@ export class AudioService {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
-    const baseFreq = 580 + pitchFactor * 160;
+    const baseFreq = 540 + pitchFactor * 150;
     osc.type = 'sine';
     osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.65, now + 0.075);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.6, now + 0.065);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.07 * this.settings.masterVolume, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
+    gain.gain.linearRampToValueAtTime(0.045 * this.settings.masterVolume, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    this._connectOutput(ctx, gain, pan);
     osc.start(now);
-    osc.stop(now + 0.1);
+    osc.stop(now + 0.085);
   }
 
   playGateToggle(isOpen) {
@@ -93,21 +104,52 @@ export class AudioService {
     const gain = ctx.createGain();
 
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(isOpen ? 160 : 220, now);
-    osc.frequency.exponentialRampToValueAtTime(isOpen ? 240 : 120, now + 0.11);
+    osc.frequency.setValueAtTime(isOpen ? 180 : 210, now);
+    osc.frequency.exponentialRampToValueAtTime(isOpen ? 310 : 105, now + 0.12);
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(620, now);
+    filter.frequency.setValueAtTime(680, now);
 
     gain.gain.setValueAtTime(0.12 * this.settings.masterVolume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
 
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.14);
+    osc.stop(now + 0.15);
+  }
+
+  playSuccess() {
+    const notes = [392.0, 493.88, 587.33, 783.99];
+    notes.forEach((freq, idx) => {
+      setTimeout(() => {
+        this.playMarimbaNote(freq, (idx - 1.5) * 0.25);
+      }, idx * 75);
+    });
+  }
+
+  playFailure() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    [146.83, 138.59].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + idx * 0.08 + 0.24);
+
+      gain.gain.setValueAtTime(0.16 * this.settings.masterVolume, now + idx * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.26);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + idx * 0.08 + 0.28);
+    });
   }
 
   playUiClick() {

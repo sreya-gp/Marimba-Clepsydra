@@ -92,7 +92,7 @@ export class ClepsydraEngine {
     this.selectedBarIndex = this.malletIndices[0];
 
     const bar = MARIMBA_BARS[clamped];
-    this.audio?.playMarimbaNote(bar.freq);
+    this.audio?.playMarimbaNote(bar.freq, mIdx === 0 ? -0.45 : 0.45);
   }
 
   stepPitch(delta, malletIndex = 0) {

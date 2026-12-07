@@ -93,8 +93,8 @@ export function initApp() {
 
   const input = new InputHandler({
     canvasManager,
-    onPitchStep: (delta) => engine.stepPitch(delta),
-    onSelectBar: (barIdx) => engine.setBar(barIdx),
+    onPitchStep: (delta, malletIndex) => engine.stepPitch(delta, malletIndex),
+    onSelectBar: (barIdx, malletIndex) => engine.setBar(barIdx, malletIndex),
     onGateToggle: () => engine.toggleGate(),
     onPause: handlePauseToggle,
     onRestart: () => {
@@ -154,7 +154,7 @@ export function initApp() {
         startChamber(nextId);
       }
     },
-    onPitchStep: (delta) => engine.stepPitch(delta),
+    onPitchStep: (delta, malletIndex) => engine.stepPitch(delta, malletIndex),
     onGateToggle: () => engine.toggleGate(),
   });
 

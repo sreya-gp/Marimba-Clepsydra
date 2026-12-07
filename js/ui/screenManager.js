@@ -59,8 +59,10 @@ export class ScreenManager {
     // Gameplay HUD buttons
     bind('btn-hud-pause', () => this.handlers.onPause?.());
     bind('btn-hud-restart', () => this.handlers.onRestart?.());
-    bind('btn-touch-pitch-down', () => this.handlers.onPitchStep?.(-1));
-    bind('btn-touch-pitch-up', () => this.handlers.onPitchStep?.(1));
+    bind('btn-touch-left-down', () => this.handlers.onPitchStep?.(-1, 0));
+    bind('btn-touch-left-up', () => this.handlers.onPitchStep?.(1, 0));
+    bind('btn-touch-right-down', () => this.handlers.onPitchStep?.(-1, 1));
+    bind('btn-touch-right-up', () => this.handlers.onPitchStep?.(1, 1));
     bind('btn-touch-gate', () => this.handlers.onGateToggle?.());
   }
 
@@ -138,7 +140,8 @@ export class ScreenManager {
 
   updateHud(engine) {
     if (!engine) return;
-    const activeBar = engine.getActiveBar();
+    const leftBar = engine.getActiveBar(0);
+    const rightBar = engine.getActiveBar(1);
     const secs = Math.ceil(engine.timeRemaining);
 
     if (this.hud.eyebrow) {
@@ -147,15 +150,23 @@ export class ScreenManager {
     if (this.hud.title) this.hud.title.textContent = engine.level.name;
     if (this.hud.score) this.hud.score.textContent = engine.score.toLocaleString();
     if (this.hud.timer) {
-      this.hud.timer.textContent = `${secs}s`;
-      this.hud.timer.classList.toggle('hud-stat__value--danger', secs <= 15);
+      this.hud.timer.textContent = engine.level.hasCountdown ? `${secs}s` : `∞ (${secs}s)`;
+      this.hud.timer.classList.toggle('hud-stat__value--danger', engine.level.hasCountdown && secs <= 15);
     }
     if (this.hud.pitch) {
-      this.hud.pitch.textContent = `${activeBar.note} · ${activeBar.dripRate.toFixed(2)}x`;
+      this.hud.pitch.textContent = `L:${leftBar.note} · R:${rightBar.note}`;
     }
     if (this.hud.gate) {
-      this.hud.gate.textContent = engine.gateOpen ? 'OPEN' : 'SEALED';
-      this.hud.gate.classList.toggle('hud-stat__value--water', engine.gateOpen);
+      const bothReady = engine.vessels.length === 2 && engine.vessels[0].inZone && engine.vessels[1].inZone;
+      this.hud.gate.textContent = engine.gateOpen
+        ? 'OPEN'
+        : engine.gateCooldownTimer > 0
+          ? 'JAMMED'
+          : bothReady
+            ? 'READY'
+            : 'SEALED';
+      this.hud.gate.classList.toggle('hud-stat__value--water', engine.gateOpen || bothReady);
+      this.hud.gate.classList.toggle('hud-stat__value--danger', engine.gateCooldownTimer > 0);
     }
   }
 

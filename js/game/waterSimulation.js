@@ -208,6 +208,7 @@ export class WaterSimulation {
   }
 
   _spawnSiphonDroplet(vessel, bar) {
+    if (this.droplets.length >= 48) return;
     this.droplets.push({
       vesselIndex: vessel.index,
       x: vessel.cx + (Math.random() - 0.5) * 6,

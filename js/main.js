@@ -134,12 +134,14 @@ export function initApp() {
     },
     onOpenLevels: () => {
       audio.playUiClick();
+      audio.stopMusic();
       loop.stop();
       levelSelectUI.render(progress);
       stateManager.transition(SCREENS.LEVEL_SELECT);
     },
     onMainMenu: () => {
       audio.playUiClick();
+      audio.stopMusic();
       loop.stop();
       updateLandingTelemetry();
       stateManager.transition(SCREENS.MAIN_MENU);

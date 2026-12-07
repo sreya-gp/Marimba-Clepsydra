@@ -58,6 +58,7 @@ export class ClepsydraEngine {
     this.timeRemaining = this.level.timeLimit;
     this.score = 0;
     this.mistakes = 0;
+    this.malletAdjusted = false;
     this.status = 'playing'; // playing | celebrating | complete | gameover
     this.outcomeReason = '';
 
@@ -92,6 +93,7 @@ export class ClepsydraEngine {
     this.malletStrikeTimers[mIdx] = 0.24;
     this.barGlows[mIdx][clamped] = 1.0;
     this.selectedBarIndex = this.malletIndices[0];
+    this.malletAdjusted = true;
 
     const bar = MARIMBA_BARS[clamped];
     this.audio?.playMarimbaNote(bar.freq, mIdx === 0 ? -0.45 : 0.45);
@@ -303,5 +305,33 @@ export class ClepsydraEngine {
 
   getCycleLabel() {
     return this.level.cycles?.[this.cycleIndex]?.label || `Cycle ${this.cycleIndex + 1}`;
+  }
+
+  getTutorialState() {
+    if (!this.level.showTutorial || this.status !== 'playing') {
+      return null;
+    }
+    const [vLeft, vRight] = this.vessels;
+    const bothAligned = Boolean(vLeft?.inZone && vRight?.inZone);
+
+    if (bothAligned) {
+      return {
+        step: 3,
+        badge: 'TUTORIAL · 3 / 3',
+        text: 'Both vessels are inside the golden bands! Press SPACE or click the Brass Gate now.',
+      };
+    }
+    if (!this.malletAdjusted) {
+      return {
+        step: 1,
+        badge: 'TUTORIAL · 1 / 3',
+        text: 'Tune siphon speed: press A / D for the Left mallet and ← / → for the Right mallet (or click any bar).',
+      };
+    }
+    return {
+      step: 2,
+      badge: 'TUTORIAL · 2 / 3',
+      text: 'Align both vessels inside their golden target zones. Lower notes (C4) drain slowly; higher notes (A4/C5) fill faster.',
+    };
   }
 }

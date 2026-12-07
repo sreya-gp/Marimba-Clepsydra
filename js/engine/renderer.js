@@ -371,7 +371,7 @@ export class AmphitheaterRenderer {
       ctx.roundRect(leftX, topY, vesselW, vesselH, 12);
       ctx.stroke();
 
-      // Golden target level line + side brackets
+      // Golden target level line + side pointer triangle
       ctx.strokeStyle = '#f7d881';
       ctx.lineWidth = 2;
       ctx.setLineDash([7, 4]);
@@ -381,8 +381,27 @@ export class AmphitheaterRenderer {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Vessel gauge text
+      // Target pointer triangle
+      ctx.fillStyle = inZone ? '#4ade80' : '#f7d881';
+      ctx.beginPath();
+      ctx.moveTo(leftX - 18, targetY - 5);
+      ctx.lineTo(leftX - 10, targetY);
+      ctx.lineTo(leftX - 18, targetY + 5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Alignment status tag
+      const statusText = inZone
+        ? 'IN BAND ✓'
+        : vessel.level < vessel.target
+          ? 'LOW ▲'
+          : 'HIGH ▼';
       ctx.textAlign = 'center';
+      ctx.fillStyle = inZone ? '#4ade80' : '#fbbf24';
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillText(statusText, cx, topY - 28);
+
+      // Vessel gauge text
       ctx.fillStyle = inZone ? '#4ade80' : '#f6eedc';
       ctx.font = '700 15px "JetBrains Mono", monospace';
       ctx.fillText(`${Math.round(vessel.level * 100)}%`, cx, topY - 12);

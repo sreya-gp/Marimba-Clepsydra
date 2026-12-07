@@ -59,6 +59,7 @@ export function initApp() {
 
   function startChamber(levelId) {
     const targetId = levelId || progress.highestUnlockedLevel || 1;
+    screenManager.tutorialDismissed = false;
     engine.reset(targetId);
     stateManager.transition(SCREENS.GAMEPLAY, { levelId: targetId });
     canvasManager.resize();

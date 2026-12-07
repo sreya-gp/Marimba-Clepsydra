@@ -29,7 +29,11 @@ export class ScreenManager {
       actuals: document.getElementById('hud-actuals'),
       pitch: document.getElementById('hud-pitch'),
       gate: document.getElementById('hud-gate'),
+      tutorialBanner: document.getElementById('tutorial-banner'),
+      tutorialBadge: document.getElementById('tutorial-step-badge'),
+      tutorialText: document.getElementById('tutorial-step-text'),
     };
+    this.tutorialDismissed = false;
 
     this.instructionsModal = document.getElementById('modal-instructions');
     this._bindActions();
@@ -67,6 +71,10 @@ export class ScreenManager {
     bind('btn-touch-right-down', () => this.handlers.onPitchStep?.(-1, 1));
     bind('btn-touch-right-up', () => this.handlers.onPitchStep?.(1, 1));
     bind('btn-touch-gate', () => this.handlers.onGateToggle?.());
+    bind('btn-dismiss-tutorial', () => {
+      this.tutorialDismissed = true;
+      if (this.hud.tutorialBanner) this.hud.tutorialBanner.hidden = true;
+    });
   }
 
   renderState(snapshot) {
@@ -191,6 +199,15 @@ export class ScreenManager {
       this.hud.gate.classList.toggle('hud-stat__value--success', bothReady && !engine.gateOpen);
       this.hud.gate.classList.toggle('hud-stat__value--water', engine.gateOpen);
       this.hud.gate.classList.toggle('hud-stat__value--danger', engine.gateCooldownTimer > 0);
+    }
+
+    if (this.hud.tutorialBanner) {
+      const tut = this.tutorialDismissed ? null : engine.getTutorialState?.();
+      this.hud.tutorialBanner.hidden = !tut;
+      if (tut) {
+        if (this.hud.tutorialBadge) this.hud.tutorialBadge.textContent = tut.badge;
+        if (this.hud.tutorialText) this.hud.tutorialText.textContent = tut.text;
+      }
     }
   }
 

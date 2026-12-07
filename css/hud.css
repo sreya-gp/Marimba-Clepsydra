@@ -1,1 +1,146 @@
-/* In-game HUD styles - populated in commits 4 and 5 */
+/* ==========================================================================
+   Marimba Clepsydra - Gameplay Canvas Stage & Arcade HUD
+   ========================================================================== */
+
+.gameplay-screen {
+  padding: 12px 16px;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hud-bar {
+  width: min(100%, 1280px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 10px 18px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(20, 32, 54, 0.92) 0%, rgba(11, 18, 32, 0.95) 100%);
+  border: var(--border-bronze);
+  box-shadow: 0 12px 28px rgba(3, 6, 14, 0.6);
+}
+
+.hud-cluster {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hud-chamber__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.hud-chamber__title {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.hud-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(7, 11, 20, 0.6);
+  border: 1px solid rgba(223, 179, 84, 0.18);
+}
+
+.hud-stat__label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.hud-stat__value {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.hud-stat__value--water {
+  color: var(--water-bright);
+}
+
+.hud-stat__value--danger {
+  color: var(--status-danger);
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Responsive Canvas Container */
+.canvas-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: min(100%, 1280px);
+  min-height: 280px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: var(--border-bronze);
+  background: #070c17;
+  box-shadow: 0 24px 64px rgba(2, 5, 12, 0.8);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* Bottom Interactive Control Strip */
+.hud-controls-bar {
+  width: min(100%, 1280px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(11, 18, 32, 0.84);
+  border: 1px solid rgba(223, 179, 84, 0.2);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.hud-touch-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+@media (max-width: 768px) {
+  .gameplay-screen {
+    padding: 8px;
+  }
+
+  .hud-bar {
+    padding: 8px 12px;
+  }
+
+  .hud-hints {
+    display: none;
+  }
+}

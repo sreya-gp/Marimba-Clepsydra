@@ -84,17 +84,26 @@ export class WaterSimulation {
     };
   }
 
-  update(dt, malletIndices, isFlowing = true) {
+  update(dt, malletIndices, isFlowing = true, tideContext = null) {
     if (!isFlowing) return;
+
+    const isFlood = Boolean(tideContext?.enabled && tideContext.state === 'FLOOD');
+    const floodSurge = tideContext?.floodSurgeRate ?? 0.075;
 
     for (let i = 0; i < this.vessels.length; i += 1) {
       const vessel = this.vessels[i];
       const bar = MARIMBA_BARS[malletIndices[i]] || MARIMBA_BARS[2];
       const inflow = bar.flowRate * vessel.inflowMultiplier;
       const outflow = vessel.outflowRate;
-      vessel.netFlowRate = inflow - outflow;
 
-      // Apply continuous siphon inflow minus clepsydra bottom outflow
+      if (isFlood) {
+        // Reversed current: lower flood surge pushes water up while high mallet pitch pulls/drains
+        vessel.netFlowRate = floodSurge + outflow * 0.5 - inflow;
+      } else {
+        vessel.netFlowRate = inflow - outflow;
+      }
+
+      // Apply continuous net flow
       vessel.level = Math.max(0.03, vessel.level + vessel.netFlowRate * dt);
       vessel.displayLevel += (vessel.level - vessel.displayLevel) * Math.min(1, dt * 14);
       vessel.inZone = Math.abs(vessel.level - vessel.target) <= vessel.tolerance;
@@ -130,6 +139,17 @@ export class WaterSimulation {
         this.onOverflow?.(vessel);
         return;
       }
+    }
+
+    // Interconnected channel cross-current when tide reversal is active
+    if (tideContext?.enabled && this.vessels.length === 2) {
+      const crossRate = (isFlood ? -0.014 : 0.014) * dt;
+      this.vessels[0].level = Math.max(0.03, Math.min(0.99, this.vessels[0].level - crossRate));
+      this.vessels[1].level = Math.max(0.03, Math.min(0.99, this.vessels[1].level + crossRate));
+      this.vessels[0].inZone =
+        Math.abs(this.vessels[0].level - this.vessels[0].target) <= this.vessels[0].tolerance;
+      this.vessels[1].inZone =
+        Math.abs(this.vessels[1].level - this.vessels[1].target) <= this.vessels[1].tolerance;
     }
 
     // Update falling siphon droplets

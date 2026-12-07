@@ -323,7 +323,11 @@ export class ClepsydraEngine {
     this.gearAngle += dt * (0.28 + avgRate * 0.36);
 
     // Update dual water vessels & siphons
-    this.simulation.update(dt, this.malletIndices, true);
+    this.simulation.update(dt, this.malletIndices, true, {
+      enabled: this.tideEnabled,
+      state: this.tideState,
+      floodSurgeRate: this.level.tideReversal?.floodSurgeRate ?? 0.075,
+    });
 
     if (this.status === 'playing' && this.level.hasCountdown && this.timeRemaining <= 0) {
       this.status = 'gameover';

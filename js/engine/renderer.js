@@ -24,6 +24,9 @@ export class AmphitheaterRenderer {
     this._drawVessels(ctx, engine);
     this._drawDropletsAndRipples(ctx, engine);
     this._drawDualMarimbas(ctx, engine);
+    if (engine.dampenersEnabled) {
+      this._drawAcousticDampeners(ctx, engine);
+    }
     this._drawFeedbackBanner(ctx, engine);
   }
 
@@ -884,6 +887,70 @@ export class AmphitheaterRenderer {
 
       ctx.restore();
     });
+  }
+
+  _drawAcousticDampeners(ctx, engine) {
+    ctx.save();
+    // Brass patrol rails above both marimba banks
+    for (const [startX, width] of [
+      [110, 470],
+      [700, 470],
+    ]) {
+      ctx.strokeStyle = 'rgba(223, 179, 84, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(startX, 514);
+      ctx.lineTo(startX + width, 514);
+      ctx.stroke();
+    }
+
+    for (const d of engine.dampeners) {
+      const isActive = d.state === 'active';
+      const isWarning = d.state === 'warning';
+      const pulse = 0.5 + 0.5 * Math.sin(d.pulsePhase);
+
+      const zoneColor = isActive
+        ? `rgba(248, 113, 113, ${0.22 + pulse * 0.16})`
+        : isWarning
+          ? `rgba(251, 191, 36, ${0.14 + pulse * 0.12})`
+          : 'rgba(148, 163, 184, 0.08)';
+      const strokeColor = isActive ? '#f87171' : isWarning ? '#fbbf24' : '#94a3b8';
+
+      // Interference zone over marimba bars
+      ctx.fillStyle = zoneColor;
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = isActive ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(d.x - d.radius, 536, d.radius * 2, 112, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Moving brass dampener arm & head
+      ctx.fillStyle = '#3d2212';
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(d.x - 16, 500, 32, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = strokeColor;
+      ctx.beginPath();
+      ctx.arc(d.x, 530, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Status & countdown label
+      ctx.textAlign = 'center';
+      ctx.fillStyle = strokeColor;
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      const label = isActive
+        ? `DAMPED ${d.stateCountdown.toFixed(1)}s`
+        : isWarning
+          ? `WARN ${d.stateCountdown.toFixed(1)}s`
+          : `CLEAR ${d.stateCountdown.toFixed(1)}s`;
+      ctx.fillText(label, d.x, 494);
+    }
+    ctx.restore();
   }
 
   _drawFeedbackBanner(ctx, engine) {

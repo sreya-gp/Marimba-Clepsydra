@@ -31,6 +31,8 @@ export class ScreenManager {
       gate: document.getElementById('hud-gate'),
       tideWrap: document.getElementById('hud-tide-wrap'),
       tide: document.getElementById('hud-tide'),
+      dampenerWrap: document.getElementById('hud-dampener-wrap'),
+      dampener: document.getElementById('hud-dampener'),
       tutorialBanner: document.getElementById('tutorial-banner'),
       tutorialBadge: document.getElementById('tutorial-step-badge'),
       tutorialText: document.getElementById('tutorial-step-text'),
@@ -216,6 +218,23 @@ export class ScreenManager {
         this.hud.tide.textContent = `${engine.tideState} · ${secsLeft}s`;
         this.hud.tide.classList.toggle('hud-stat__value--water', engine.tideState === 'EBB');
         this.hud.tide.classList.toggle('hud-stat__value--danger', engine.tideState === 'FLOOD');
+      }
+    }
+
+    if (this.hud.dampenerWrap && this.hud.dampener) {
+      this.hud.dampenerWrap.hidden = !engine.dampenersEnabled;
+      if (engine.dampenersEnabled) {
+        const summary = engine.dampenerSystem.getSummary();
+        const cd = Math.max(0.1, summary.countdown).toFixed(1);
+        this.hud.dampener.textContent = `${summary.status} · ${cd}s`;
+        this.hud.dampener.classList.toggle(
+          'hud-stat__value--danger',
+          summary.status === 'ACTIVE'
+        );
+        this.hud.dampener.classList.toggle(
+          'hud-stat__value--success',
+          summary.status === 'CLEAR'
+        );
       }
     }
 

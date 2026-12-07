@@ -277,6 +277,14 @@ export class ClepsydraEngine {
         this.tideTimer += this.tideInterval;
         this.tideState =
           this.tideState === TIDE_STATES.EBB ? TIDE_STATES.FLOOD : TIDE_STATES.EBB;
+        this.gateFeedback = {
+          type: this.tideState === TIDE_STATES.FLOOD ? 'error' : 'success',
+          text:
+            this.tideState === TIDE_STATES.FLOOD
+              ? 'TIDE REVERSAL · FLOOD CURRENT (High Pitch Drains!)'
+              : 'TIDE SHIFT · EBB CURRENT (High Pitch Fills!)',
+          timer: 2.0,
+        };
         this.audio?.playTideShift?.(this.tideState);
       }
       this.tideProgress = Math.max(0, Math.min(1, this.tideTimer / this.tideInterval));
@@ -347,6 +355,14 @@ export class ClepsydraEngine {
 
   getCycleLabel() {
     return this.level.cycles?.[this.cycleIndex]?.label || `Cycle ${this.cycleIndex + 1}`;
+  }
+
+  getTideEffectLabel(vesselIndex = 0) {
+    const vessel = this.vessels[vesselIndex];
+    if (!vessel) return 'STEADY';
+    if (vessel.netFlowRate > 0.008) return 'FILLING ▲';
+    if (vessel.netFlowRate < -0.008) return 'DRAINING ▼';
+    return 'HOLDING ◆';
   }
 
   getTutorialState() {

@@ -152,6 +152,29 @@ export class AudioService {
     });
   }
 
+  playTideShift(tideState) {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const isFlood = tideState === 'FLOOD';
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(isFlood ? 330 : 220, now);
+    osc.frequency.exponentialRampToValueAtTime(isFlood ? 165 : 330, now + 0.28);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14 * this.settings.masterVolume, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.34);
+  }
+
   playUiClick() {
     const ctx = this._ensureContext();
     if (!ctx) return;
